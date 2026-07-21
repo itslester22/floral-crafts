@@ -156,13 +156,24 @@ export const PinDetail: React.FC = () => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {/* Pin Image */}
-        <div style={{ borderRadius: '16px', overflow: 'hidden', maxHeight: '480px' }}>
-          <img
-            src={pin.imageUrl}
-            alt={pin.title}
-            style={{ width: '100%', objectFit: 'cover', maxHeight: '480px', display: 'block' }}
-          />
+        {/* Pin Media (Image or Video) */}
+        <div style={{ borderRadius: '16px', overflow: 'hidden', maxHeight: '480px', backgroundColor: '#000' }}>
+          {(pin.mediaType === 'video' || pin.videoUrl) ? (
+            <video
+              src={pin.videoUrl || pin.imageUrl}
+              poster={pin.imageUrl}
+              controls
+              autoPlay
+              loop
+              style={{ width: '100%', objectFit: 'cover', maxHeight: '480px', display: 'block' }}
+            />
+          ) : (
+            <img
+              src={pin.imageUrl}
+              alt={pin.title}
+              style={{ width: '100%', objectFit: 'cover', maxHeight: '480px', display: 'block' }}
+            />
+          )}
         </div>
 
         <div style={{ textAlign: 'left' }}>

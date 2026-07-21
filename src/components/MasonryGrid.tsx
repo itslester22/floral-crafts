@@ -96,7 +96,12 @@ export const MasonryGrid: React.FC<MasonryGridProps> = ({ pins }) => {
                       loading="lazy"
                     />
                     <div className="pin-overlay">
-                      <div className="pin-overlay-top">
+                      <div className="pin-overlay-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        {(pin.mediaType === 'video' || pin.videoUrl) ? (
+                          <span style={{ backgroundColor: 'rgba(0,0,0,0.6)', color: '#fff', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            🎥 Reel
+                          </span>
+                        ) : <span />}
                         <button
                           type="button"
                           className="pin-save-btn"
