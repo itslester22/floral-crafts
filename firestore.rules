@@ -10,6 +10,9 @@ service cloud.firestore {
     match /boards/{boardId} {
       allow read, write: if true;
     }
+    match /stores/{storeId} {
+      allow read, write: if true;
+    }
     match /orders/{orderId} {
       allow read, write: if true;
     }

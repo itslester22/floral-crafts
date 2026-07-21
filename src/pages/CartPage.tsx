@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trash2, Plus, Minus, Calendar, CheckCircle, ShoppingBag, Wallet, Copy } from 'lucide-react';
-import { useCart, useOrders, getStoresByOwnerId } from '../services/db';
+import { useCart, useOrders, getStoresByOwnerId, getUserById } from '../services/db';
 import type { Store } from '../services/db';
 import { CartItemSkeleton } from '../components/Skeleton';
 
@@ -19,6 +19,7 @@ export const CartPage: React.FC = () => {
 
   // Seller payment info
   const [sellerStores, setSellerStores] = useState<{ [sellerId: string]: Store }>({});
+  const [storesLoading, setStoresLoading] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [screenLoading, setScreenLoading] = useState(true);
@@ -35,10 +36,11 @@ export const CartPage: React.FC = () => {
   const shipping = hasPhysical ? (subtotal > 50 ? 0 : 4.99) : 0;
   const total = subtotal + tax + shipping;
 
-  // Fetch seller stores when entering checkout
+  // Fetch seller stores (and fallback to user profiles) when entering checkout
   useEffect(() => {
     if (checkoutStep !== 'checkout') return;
     const fetchStores = async () => {
+      setStoresLoading(true);
       const sellerIds = [...new Set(cartItems.map(i => i.sellerId))];
       const storesMap: { [sellerId: string]: Store } = {};
       for (const sid of sellerIds) {
@@ -49,7 +51,30 @@ export const CartPage: React.FC = () => {
           }
         } catch { /* ignore */ }
       }
+      // Fallback: for sellers without a store, use their user profile GCash info
+      for (const sid of sellerIds) {
+        if (!storesMap[sid]) {
+          try {
+            const user = await getUserById(sid);
+            if (user && ((user as any).gcashNumber || (user as any).gcashQrUrl)) {
+              storesMap[sid] = {
+                id: `profile-${sid}`,
+                name: user.name || 'Seller',
+                username: user.username || '',
+                ownerId: sid,
+                logoUrl: user.avatar || '',
+                description: '',
+                category: '',
+                bannerUrl: '',
+                gcashNumber: (user as any).gcashNumber,
+                gcashQrUrl: (user as any).gcashQrUrl,
+              } as Store;
+            }
+          } catch { /* ignore */ }
+        }
+      }
       setSellerStores(storesMap);
+      setStoresLoading(false);
     };
     fetchStores();
   }, [checkoutStep, cartItems]);
@@ -383,7 +408,7 @@ export const CartPage: React.FC = () => {
                 return (
                   <div style={{ backgroundColor: 'var(--bg-primary)', borderRadius: '12px', padding: '14px', textAlign: 'center' }}>
                     <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-tertiary)' }}>
-                      {Object.keys(sellerStores).length === 0
+                      {storesLoading
                         ? 'Loading seller payment info...'
                         : 'Seller has not set up GCash payment details yet. Please coordinate directly.'}
                     </p>
