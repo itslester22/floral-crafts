@@ -1259,7 +1259,11 @@ export async function createOrder(
   if (db) {
     try {
       await seedFirestoreIfNeeded();
-      await setDoc(doc(db, 'orders', orderId), newOrder);
+      // Strip undefined fields — Firestore rejects undefined values
+      const cleanOrder = Object.fromEntries(
+        Object.entries(newOrder).filter(([, v]) => v !== undefined)
+      );
+      await setDoc(doc(db, 'orders', orderId), cleanOrder);
 
       const buyer = await getUserById(order.buyerId);
       await createNotification({
