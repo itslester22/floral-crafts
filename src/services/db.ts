@@ -88,11 +88,19 @@ export interface Order {
   totalAmount: number;
   bookingDate?: string; // YYYY-MM-DD
   bookingSlot?: string; // e.g. "10:00 AM - 11:00 AM"
-  status: 'pending' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'shipped' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
   shippingAddress?: string;
+  trackingNumber?: string;
   notes?: string;
   createdAt: string; // ISO String
+  confirmedAt?: string;
+  shippedAt?: string;
+  deliveredAt?: string;
+  completedAt?: string;
+  cancelledAt?: string;
+  cancelReason?: string;
   reviewId?: string;
+  imageUrl?: string;
 }
 
 export interface Message {
@@ -1286,21 +1294,47 @@ export async function createOrder(
   return newOrder;
 }
 
-export async function updateOrderStatus(orderId: string, status: Order['status']): Promise<Order> {
+export async function updateOrderStatus(orderId: string, status: Order['status'], extra?: { trackingNumber?: string; cancelReason?: string }): Promise<Order> {
+  const now = new Date().toISOString();
+  const timestampField: Record<string, string> = {};
+  if (status === 'confirmed') timestampField.confirmedAt = now;
+  if (status === 'shipped') timestampField.shippedAt = now;
+  if (status === 'delivered') timestampField.deliveredAt = now;
+  if (status === 'completed') timestampField.completedAt = now;
+  if (status === 'cancelled') timestampField.cancelledAt = now;
+
+  const updateData: any = { status, ...timestampField };
+  if (extra?.trackingNumber) updateData.trackingNumber = extra.trackingNumber;
+  if (extra?.cancelReason) updateData.cancelReason = extra.cancelReason;
+
   if (db) {
     try {
       await seedFirestoreIfNeeded();
       const orderRef = doc(db, 'orders', orderId);
-      await updateDoc(orderRef, { status });
+      await updateDoc(orderRef, updateData);
       const snap = await getDoc(orderRef);
       if (snap.exists()) {
         const o = snap.data() as Order;
 
+        // Notify the relevant party
+        const notifyUserId = status === 'delivered' || status === 'completed' || status === 'cancelled'
+          ? o.sellerId  // notify seller when buyer confirms delivery/completes/cancels
+          : o.buyerId;  // notify buyer when seller confirms/ships
+
+        const statusLabel = status.replace(/_/g, ' ');
+        let notifBody = `Your order for "${o.itemTitle}" is now: ${statusLabel}.`;
+        if (status === 'shipped' && extra?.trackingNumber) {
+          notifBody = `Your order for "${o.itemTitle}" has been shipped! Tracking: ${extra.trackingNumber}`;
+        }
+        if (status === 'cancelled' && extra?.cancelReason) {
+          notifBody = `Your order for "${o.itemTitle}" has been cancelled. Reason: ${extra.cancelReason}`;
+        }
+
         await createNotification({
-          userId: o.buyerId,
+          userId: notifyUserId,
           type: 'order_update',
           title: 'Order Status Updated',
-          body: `Your order for "${o.itemTitle}" is now: ${status.replace('_', ' ')}.`,
+          body: notifBody,
           relatedId: orderId
         });
 
@@ -1314,19 +1348,32 @@ export async function updateOrderStatus(orderId: string, status: Order['status']
   loadLocal();
   const index = cache.orders.findIndex(o => o.id === orderId);
   if (index !== -1) {
-    cache.orders[index].status = status;
+    Object.assign(cache.orders[index], updateData);
     const o = cache.orders[index];
+
+    const notifyUserId = status === 'delivered' || status === 'completed' || status === 'cancelled'
+      ? o.sellerId
+      : o.buyerId;
+
+    const statusLabel = status.replace(/_/g, ' ');
+    let notifBody = `Your order for "${o.itemTitle}" is now: ${statusLabel}.`;
+    if (status === 'shipped' && extra?.trackingNumber) {
+      notifBody = `Your order for "${o.itemTitle}" has been shipped! Tracking: ${extra.trackingNumber}`;
+    }
+    if (status === 'cancelled' && extra?.cancelReason) {
+      notifBody = `Your order for "${o.itemTitle}" has been cancelled. Reason: ${extra.cancelReason}`;
+    }
 
     const notifId = 'notif_' + Math.random().toString(36).substr(2, 9);
     cache.notifications.push({
       id: notifId,
-      userId: o.buyerId,
+      userId: notifyUserId,
       type: 'order_update',
       title: 'Order Status Updated',
-      body: `Your order for "${o.itemTitle}" is now: ${status.replace('_', ' ')}.`,
+      body: notifBody,
       relatedId: orderId,
       isRead: false,
-      createdAt: new Date().toISOString()
+      createdAt: now
     });
 
     saveLocal();

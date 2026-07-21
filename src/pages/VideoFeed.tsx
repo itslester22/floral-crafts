@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Music, Plus, Play, Image as ImageIcon } from 'lucide-react';
+import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Music, Plus, Play, Volume2, VolumeOff, Image as ImageIcon } from 'lucide-react';
 import { usePins, useBoards, useCart, isPinLiked, likePin, unlikePin, getCommentsByPinId, addCommentToPin } from '../services/db';
 
 export const VideoFeed: React.FC = () => {
@@ -12,7 +12,7 @@ export const VideoFeed: React.FC = () => {
   // All pins included in vertical scrolling feed (videos + photos)
   const feedPins = pins;
 
-  const [isMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
 
   // Bottom sheets
@@ -254,6 +254,33 @@ export const VideoFeed: React.FC = () => {
                     <Play size={36} fill="#fff" />
                   </div>
                 )}
+
+                {/* Mute/Unmute toggle */}
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setIsMuted((m) => !m); }}
+                  style={{
+                    position: 'absolute',
+                    top: '16px',
+                    right: '16px',
+                    zIndex: 10,
+                    background: 'rgba(0,0,0,0.45)',
+                    border: 'none',
+                    borderRadius: '50%',
+                    width: '40px',
+                    height: '40px',
+                    padding: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    backdropFilter: 'blur(6px)',
+                  }}
+                  aria-label={isMuted ? 'Unmute' : 'Mute'}
+                >
+                  {isMuted ? <VolumeOff size={18} /> : <Volume2 size={18} />}
+                </button>
               </>
             ) : (
               <div
