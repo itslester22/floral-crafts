@@ -41,6 +41,8 @@ export interface Store {
   bannerUrl?: string;
   description: string;
   category: string;
+  gcashNumber?: string;
+  gcashQrUrl?: string;
   rating?: number;
   reviewsCount?: number;
   followersCount?: number;
