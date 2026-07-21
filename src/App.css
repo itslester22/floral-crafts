@@ -6,11 +6,15 @@
   min-height: 100vh;
   padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); /* Avoid overlapping bottom nav bar */
   position: relative;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 .page-content {
   flex: 1;
   padding: 16px;
+  overflow-x: hidden;
+  max-width: 100%;
   animation: fadeIn 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
@@ -94,6 +98,8 @@
 /* --- MASONRY GRID & PINS --- */
 .masonry-wrapper {
   width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .masonry-grid {
@@ -132,6 +138,7 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   background-color: var(--bg-secondary);
+  max-width: 100%;
 }
 
 .pin-image {
@@ -140,6 +147,7 @@
   display: block;
   object-fit: cover;
   transition: filter 0.3s ease;
+  max-width: 100%;
 }
 
 /* Overlay visible on hover (or long press / touch on mobile) */
@@ -878,6 +886,8 @@
   flex-direction: column;
   min-height: 100vh;
   position: relative;
+  overflow-x: hidden;
+  max-width: 100vw;
   padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); /* Bottom padding for mobile navbar */
 }
 
