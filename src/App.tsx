@@ -10,6 +10,7 @@ import { InboxPage } from './pages/InboxPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { BoardDetail } from './pages/BoardDetail';
 import { PinDetail } from './pages/PinDetail';
+import { StorePage } from './pages/StorePage';
 import { CartPage } from './pages/CartPage';
 import { AuthPage } from './pages/AuthPage';
 import { BottomNavbar } from './components/BottomNavbar';
@@ -82,6 +83,7 @@ function App() {
           <Route path="/create" element={<CreatePin />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/profile" element={<ProfilePage showSettingsModal={showSettingsModal} setShowSettingsModal={setShowSettingsModal} />} />
+          <Route path="/store/:storeId" element={<StorePage />} />
           <Route path="/board/:boardId" element={<BoardDetail />} />
           <Route path="/pin/:pinId" element={<PinDetail />} />
           <Route path="/cart" element={<CartPage />} />

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Heart, MessageSquare, Star, ShoppingCart, Calendar, CheckCircle2 } from 'lucide-react';
 import { usePin, useBoards, useCart, useFollow, sendMessage, sendBookingRequest } from '../services/db';
 import { PinDetailSkeleton } from '../components/Skeleton';
@@ -206,17 +206,27 @@ export const PinDetail: React.FC = () => {
 
           {/* Creator Profile */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Link
+              to={pin.creator.isStore && (pin.storeId || pin.creator.storeId) ? `/store/${pin.storeId || pin.creator.storeId}` : `/profile`}
+              style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: 'inherit' }}
+            >
               <img
                 src={pin.creator.avatar}
                 alt={pin.creator.name}
                 style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }}
               />
               <div>
-                <div style={{ fontSize: '14px', fontWeight: 'bold' }}>{pin.creator.name}</div>
+                <div style={{ fontSize: '14px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {pin.creator.name}
+                  {pin.creator.isStore && (
+                    <span style={{ fontSize: '10px', padding: '2px 6px', backgroundColor: '#e7f5ff', color: '#1971c2', borderRadius: '10px', fontWeight: 'bold' }}>
+                      🏪 Store
+                    </span>
+                  )}
+                </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>@{pin.creator.username}</div>
               </div>
-            </div>
+            </Link>
             {!isOwnPin && (
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
