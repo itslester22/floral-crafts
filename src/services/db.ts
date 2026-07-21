@@ -32,6 +32,21 @@ export interface User {
   reviewsCount?: number;
 }
 
+export interface Store {
+  id: string;
+  name: string;
+  username: string;
+  ownerId: string;
+  logoUrl: string;
+  bannerUrl?: string;
+  description: string;
+  category: string;
+  rating?: number;
+  reviewsCount?: number;
+  followersCount?: number;
+  createdAt: string;
+}
+
 export interface Pin {
   id: string;
   title: string;
@@ -41,6 +56,7 @@ export interface Pin {
   itemType: 'product' | 'service';
   category: string;
   sellerId: string;
+  storeId?: string;
   likesCount: number;
   commentsCount: number;
   savedCount: number;
@@ -147,6 +163,7 @@ export interface Follow {
 
 interface DBState {
   users: User[];
+  stores: Store[];
   pins: Pin[];
   boards: Board[];
   orders: Order[];
@@ -158,14 +175,13 @@ interface DBState {
   follows: Follow[];
 }
 
-
-
 // ==========================================
 // 3. STORAGE & STATE MANAGEMENT
 // ==========================================
 
 const cache: DBState = {
   users: [],
+  stores: [],
   pins: [],
   boards: [],
   orders: [],
@@ -179,6 +195,7 @@ const cache: DBState = {
 
 function loadLocal() {
   cache.users = JSON.parse(localStorage.getItem('users') || '[]');
+  cache.stores = JSON.parse(localStorage.getItem('stores') || '[]');
   cache.pins = JSON.parse(localStorage.getItem('pins') || '[]');
   cache.boards = JSON.parse(localStorage.getItem('boards') || '[]');
   cache.orders = JSON.parse(localStorage.getItem('orders') || '[]');
@@ -192,6 +209,7 @@ function loadLocal() {
 
 function saveLocal() {
   localStorage.setItem('users', JSON.stringify(cache.users));
+  localStorage.setItem('stores', JSON.stringify(cache.stores));
   localStorage.setItem('pins', JSON.stringify(cache.pins));
   localStorage.setItem('boards', JSON.stringify(cache.boards));
   localStorage.setItem('orders', JSON.stringify(cache.orders));
@@ -461,6 +479,128 @@ export async function getFollowing(userId: string): Promise<User[]> {
   loadLocal();
   const ids = cache.follows.filter(f => f.followerId === userId).map(f => f.followedId);
   return cache.users.filter(u => ids.includes(u.id));
+}
+
+// --- STORE OPERATIONS ---
+
+export async function getStores(): Promise<Store[]> {
+  if (db) {
+    try {
+      await seedFirestoreIfNeeded();
+      const snap = await getDocs(collection(db, 'stores'));
+      return snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Store));
+    } catch (e) {
+      console.warn("Firestore getStores failed, falling back to localStorage", e);
+    }
+  }
+  loadLocal();
+  return cache.stores;
+}
+
+export async function getStoreById(id: string): Promise<Store | undefined> {
+  if (db) {
+    try {
+      await seedFirestoreIfNeeded();
+      const snap = await getDoc(doc(db, 'stores', id));
+      if (snap.exists()) {
+        return { id: snap.id, ...snap.data() } as Store;
+      }
+    } catch (e) {
+      console.warn("Firestore getStoreById failed, falling back to localStorage", e);
+    }
+  }
+  loadLocal();
+  return cache.stores.find(s => s.id === id);
+}
+
+export async function getStoresByOwnerId(ownerId: string): Promise<Store[]> {
+  if (db) {
+    try {
+      await seedFirestoreIfNeeded();
+      const q = query(collection(db, 'stores'), where('ownerId', '==', ownerId));
+      const snap = await getDocs(q);
+      return snap.docs.map(d => ({ id: d.id, ...d.data() } as Store));
+    } catch (e) {
+      console.warn("Firestore getStoresByOwnerId failed, falling back to localStorage", e);
+    }
+  }
+  loadLocal();
+  return cache.stores.filter(s => s.ownerId === ownerId);
+}
+
+export async function createStore(
+  storeData: Omit<Store, 'id' | 'createdAt' | 'rating' | 'reviewsCount' | 'followersCount'>
+): Promise<Store> {
+  const storeId = 'str_' + Math.random().toString(36).substr(2, 9);
+  const newStore: Store = {
+    id: storeId,
+    ...storeData,
+    rating: 5.0,
+    reviewsCount: 0,
+    followersCount: 0,
+    createdAt: new Date().toISOString()
+  };
+
+  if (db) {
+    try {
+      await seedFirestoreIfNeeded();
+      await setDoc(doc(db, 'stores', storeId), newStore);
+      return newStore;
+    } catch (e) {
+      console.warn("Firestore createStore failed, falling back to localStorage", e);
+    }
+  }
+
+  loadLocal();
+  cache.stores.push(newStore);
+  saveLocal();
+  return newStore;
+}
+
+export async function updateStore(id: string, updates: Partial<Store>): Promise<Store> {
+  if (db) {
+    try {
+      await seedFirestoreIfNeeded();
+      const storeRef = doc(db, 'stores', id);
+      await updateDoc(storeRef, updates);
+      const snap = await getDoc(storeRef);
+      if (snap.exists()) {
+        return { id: snap.id, ...snap.data() } as Store;
+      }
+    } catch (e) {
+      console.warn("Firestore updateStore failed, falling back to localStorage", e);
+    }
+  }
+
+  loadLocal();
+  const index = cache.stores.findIndex(s => s.id === id);
+  if (index !== -1) {
+    cache.stores[index] = { ...cache.stores[index], ...updates };
+    saveLocal();
+    return cache.stores[index];
+  }
+  throw new Error(`Store with ID ${id} not found`);
+}
+
+export async function deleteStore(id: string): Promise<void> {
+  if (db) {
+    try {
+      await seedFirestoreIfNeeded();
+      await deleteDoc(doc(db, 'stores', id));
+      return;
+    } catch (e) {
+      console.warn("Firestore deleteStore failed, falling back to localStorage", e);
+    }
+  }
+
+  loadLocal();
+  const index = cache.stores.findIndex(s => s.id === id);
+  if (index !== -1) {
+    cache.stores.splice(index, 1);
+    saveLocal();
+    return;
+  }
+  throw new Error(`Store with ID ${id} not found`);
 }
 
 // --- PIN OPERATIONS ---
@@ -1627,6 +1767,34 @@ export async function createReview(review: Omit<Review, 'id' | 'createdAt'>): Pr
 // 5. REACT COMPONENT STATE ADAPTER HOOKS
 // ==========================================
 
+export function useStores(ownerId?: string) {
+  const [stores, setStores] = useState<Store[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refreshStores = async () => {
+    try {
+      setLoading(true);
+      if (ownerId) {
+        const userStores = await getStoresByOwnerId(ownerId);
+        setStores(userStores);
+      } else {
+        const allStores = await getStores();
+        setStores(allStores);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshStores();
+  }, [ownerId]);
+
+  return { stores, loading, refreshStores };
+}
+
 export function usePins(category?: string, queryStr?: string) {
   const [pins, setPins] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1636,13 +1804,25 @@ export function usePins(category?: string, queryStr?: string) {
       setLoading(true);
       const allPins = await getPins();
       const allUsers = await getUsers();
+      const allStores = await getStores();
       const userMap = new Map(allUsers.map(u => [u.id, u]));
+      const storeMap = new Map(allStores.map(s => [s.id, s]));
 
       let filtered = allPins.map(p => {
         const creator = userMap.get(p.sellerId);
-        const cName = creator ? creator.name : 'Unknown Creator';
-        const cAvatar = creator ? creator.avatar : `https://api.dicebear.com/7.x/bottts/svg?seed=${p.sellerId}`;
-        const cUser = creator ? creator.username : 'creator';
+        let cName = creator ? creator.name : 'Unknown Creator';
+        let cAvatar = creator ? creator.avatar : `https://api.dicebear.com/7.x/bottts/svg?seed=${p.sellerId}`;
+        let cUser = creator ? creator.username : 'creator';
+        let isStorePost = false;
+
+        if (p.storeId && storeMap.has(p.storeId)) {
+          const store = storeMap.get(p.storeId)!;
+          cName = store.name;
+          cAvatar = store.logoUrl;
+          cUser = store.username;
+          isStorePost = true;
+        }
+
         const isSellable = (p as any).isSellable !== undefined ? (p as any).isSellable : p.itemType === 'product';
         const isBookable = (p as any).isBookable !== undefined ? (p as any).isBookable : p.itemType === 'service';
         return {
@@ -1653,7 +1833,8 @@ export function usePins(category?: string, queryStr?: string) {
           isBookable,
           bookingStartingRate: (p as any).bookingStartingRate,
           stockCount: (p as any).stockCount,
-          creator: { id: p.sellerId, name: cName, avatar: cAvatar, username: cUser },
+          storeId: p.storeId,
+          creator: { id: p.sellerId, name: cName, avatar: cAvatar, username: cUser, isStore: isStorePost, storeId: p.storeId },
           bookingSlots: p.bookingSlots && p.bookingSlots.length > 0 ? p.bookingSlots : undefined
         };
       });
@@ -1690,6 +1871,7 @@ export function usePins(category?: string, queryStr?: string) {
       itemType: newPin.itemType || (newPin.isBookable ? 'service' : 'product'),
       category: newPin.category,
       sellerId: userId,
+      ...(newPin.storeId ? { storeId: newPin.storeId } : {}),
       ...(newPin.bookingSlots ? { bookingSlots: newPin.bookingSlots } : {}),
       ...(newPin.isSellable !== undefined ? { isSellable: newPin.isSellable } : {}),
       ...(newPin.isBookable !== undefined ? { isBookable: newPin.isBookable } : {}),
@@ -1742,9 +1924,20 @@ export function usePin(pinId: string) {
       }));
 
       const creator = await getUserById(p.sellerId);
-      const cName = creator ? creator.name : 'Unknown Creator';
-      const cAvatar = creator ? creator.avatar : `https://api.dicebear.com/7.x/bottts/svg?seed=${p.sellerId}`;
-      const cUser = creator ? creator.username : 'creator';
+      let cName = creator ? creator.name : 'Unknown Creator';
+      let cAvatar = creator ? creator.avatar : `https://api.dicebear.com/7.x/bottts/svg?seed=${p.sellerId}`;
+      let cUser = creator ? creator.username : 'creator';
+      let isStorePost = false;
+
+      if (p.storeId) {
+        const store = await getStoreById(p.storeId);
+        if (store) {
+          cName = store.name;
+          cAvatar = store.logoUrl;
+          cUser = store.username;
+          isStorePost = true;
+        }
+      }
 
       const isSellable = (p as any).isSellable !== undefined ? (p as any).isSellable : p.itemType === 'product';
       const isBookable = (p as any).isBookable !== undefined ? (p as any).isBookable : p.itemType === 'service';
@@ -1756,7 +1949,8 @@ export function usePin(pinId: string) {
         isBookable,
         bookingStartingRate: (p as any).bookingStartingRate,
         stockCount: (p as any).stockCount,
-        creator: { id: p.sellerId, name: cName, avatar: cAvatar, username: cUser },
+        storeId: p.storeId,
+        creator: { id: p.sellerId, name: cName, avatar: cAvatar, username: cUser, isStore: isStorePost, storeId: p.storeId },
         bookingSlots: p.bookingSlots && p.bookingSlots.length > 0 ? p.bookingSlots : undefined,
         comments: commentsDecorated
       });

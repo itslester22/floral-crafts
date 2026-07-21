@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, ShoppingBag, Package, Star, Calendar, CheckCircle2, AlertCircle, LogOut, Camera, Loader2 } from 'lucide-react';
+import { Settings, ShoppingBag, Package, Star, Calendar, CheckCircle2, AlertCircle, LogOut, Camera, Loader2, Store as StoreIcon, Plus, ExternalLink } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -15,11 +15,13 @@ import {
   getBoardsByUserId,
   getFollowers,
   getFollowing,
-  updateUserProfile
+  updateUserProfile,
+  useStores
 } from '../services/db';
-import type { User as DBUser, Order, Review } from '../services/db';
+import type { User as DBUser, Order, Review, Store } from '../services/db';
 import { MasonryGrid } from '../components/MasonryGrid';
 import { ProfileHeaderSkeleton, OrderItemSkeleton, MasonrySkeletonLoader } from '../components/Skeleton';
+import { CreateStoreModal } from '../components/CreateStoreModal';
 
 interface ProfilePageProps {
   showSettingsModal?: boolean;
@@ -40,8 +42,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
   const [sellerOrders, setSellerOrders] = useState<any[]>([]);
   const [sellerReviews, setSellerReviews] = useState<Review[]>([]);
   
+  // Stores
+  const { stores, refreshStores } = useStores(activeUserId);
+  const [showCreateStoreModal, setShowCreateStoreModal] = useState(false);
+
   // View states
-  const [activeTab, setActiveTab] = useState<'created' | 'saved'>('saved');
+  const [activeTab, setActiveTab] = useState<'created' | 'saved' | 'stores'>('saved');
   const [showBuyerOrders, setShowBuyerOrders] = useState(false);
   const [showSellerDashboard, setShowSellerDashboard] = useState(false);
 
@@ -922,6 +928,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
             >
               Saved Boards
             </button>
+            <button
+              type="button"
+              className={`profile-tab-btn ${activeTab === 'stores' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab('stores');
+                setShowBuyerOrders(false);
+                setShowSellerDashboard(false);
+              }}
+            >
+              🏪 Stores ({stores.length})
+            </button>
           </div>
 
           {/* Tab Content */}
@@ -942,7 +959,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                 <MasonryGrid pins={pinsList} />
               )}
             </div>
-          ) : (
+          ) : activeTab === 'saved' ? (
             <div className="boards-grid animate-fade-in" style={{ width: '100%' }}>
               {boardsList.map((board: any) => (
                 <div
@@ -952,20 +969,112 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                 >
                   {board.coverUrl ? (
                     <div
-                      className="board-cover-grid"
+                      className="board-cover"
                       style={{ backgroundImage: `url(${board.coverUrl})` }}
                     />
                   ) : (
-                    <div className="board-cover-empty">Empty Board</div>
+                    <div className="board-cover-placeholder">
+                      <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>Empty Board</span>
+                    </div>
                   )}
-                  <div className="board-title">
-                    {board.name}
-                    <span className="board-count">
-                      {board.pinIds.length} Pins
-                    </span>
-                  </div>
+                  <div className="board-title">{board.name}</div>
+                  <div className="board-pin-count">{board.pinIds?.length || 0} Pins</div>
                 </div>
               ))}
+            </div>
+          ) : (
+            /* Stores Tab Content */
+            <div className="animate-fade-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>
+                  Your Stores ({stores.length})
+                </span>
+                <button
+                  type="button"
+                  className="primary"
+                  style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                  onClick={() => setShowCreateStoreModal(true)}
+                >
+                  <Plus size={16} />
+                  Create a Store
+                </button>
+              </div>
+
+              {stores.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '40px 20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '16px' }}>
+                  <StoreIcon size={40} style={{ color: 'var(--text-tertiary)', marginBottom: '8px' }} />
+                  <h3 style={{ margin: '0 0 4px', fontSize: '16px' }}>No Stores Created Yet</h3>
+                  <p style={{ fontSize: '13px', color: 'var(--text-tertiary)', margin: '0 0 16px' }}>
+                    Create a store profile to publish Pins under a brand name!
+                  </p>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => setShowCreateStoreModal(true)}
+                  >
+                    + Create Your Store
+                  </button>
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+                  {stores.map((st: Store) => (
+                    <div
+                      key={st.id}
+                      style={{
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '16px',
+                        padding: '16px',
+                        backgroundColor: 'var(--bg-primary)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                          <img
+                            src={st.logoUrl}
+                            alt={st.name}
+                            style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover' }}
+                          />
+                          <div>
+                            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 'bold' }}>{st.name}</h4>
+                            <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>@{st.username}</span>
+                          </div>
+                        </div>
+                        <span style={{ fontSize: '11px', padding: '2px 8px', backgroundColor: '#e7f5ff', color: '#1971c2', borderRadius: '10px', fontWeight: 'bold', display: 'inline-block', marginBottom: '8px' }}>
+                          {st.category}
+                        </span>
+                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 12px' }}>
+                          {st.description}
+                        </p>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
+                        <button
+                          type="button"
+                          className="secondary"
+                          style={{ flex: 1, padding: '8px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                          onClick={() => navigate(`/store/${st.id}`)}
+                        >
+                          <ExternalLink size={14} />
+                          View Store
+                        </button>
+                        <button
+                          type="button"
+                          className="primary"
+                          style={{ flex: 1, padding: '8px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                          onClick={() => navigate(`/create?storeId=${st.id}`)}
+                        >
+                          <Plus size={14} />
+                          Post as Store
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1254,6 +1363,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
           </div>
         </div>
       )}
+      {/* Create Store Modal */}
+      <CreateStoreModal
+        isOpen={showCreateStoreModal}
+        onClose={() => setShowCreateStoreModal(false)}
+        onStoreCreated={() => {
+          refreshStores();
+          setActiveTab('stores');
+        }}
+        activeUserId={activeUserId}
+      />
     </div>
   );
 };

@@ -1,11 +1,26 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertCircle, UploadCloud, Loader2, CheckCircle2 } from 'lucide-react';
-import { usePins } from '../services/db';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle, UploadCloud, Loader2, CheckCircle2, Plus, User as UserIcon } from 'lucide-react';
+import { usePins, useStores } from '../services/db';
+import { CreateStoreModal } from '../components/CreateStoreModal';
 
 export const CreatePin: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialStoreId = searchParams.get('storeId') || '';
+
+  const activeUserId = localStorage.getItem('profile_active_uid') || '';
   const { addPin } = usePins();
+  const { stores, refreshStores } = useStores(activeUserId);
+
+  const [selectedStoreId, setSelectedStoreId] = useState<string>(initialStoreId);
+  const [showCreateStoreModal, setShowCreateStoreModal] = useState(false);
+
+  useEffect(() => {
+    if (initialStoreId) {
+      setSelectedStoreId(initialStoreId);
+    }
+  }, [initialStoreId]);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -97,8 +112,6 @@ export const CreatePin: React.FC = () => {
       if (isNaN(parsed) || parsed <= 0) currentErrors.push('A valid selling price (₱) is required');
     }
 
-    // Booking price is optional — no validation needed
-
     if (currentErrors.length > 0) {
       setErrors(currentErrors);
       return;
@@ -106,13 +119,8 @@ export const CreatePin: React.FC = () => {
 
     setErrors([]);
 
-    // Determine itemType
-    // If both: treat as 'service' (bookable) but also shoppable
-    // If only sell: 'product'
-    // If only book: 'service'
     const itemType = isBookable ? 'service' : 'product';
 
-    // Price: prefer sell price if selling; otherwise booking starting rate (or 0)
     const finalPrice = isSellable
       ? parseFloat(sellPrice)
       : bookingPrice ? parseFloat(bookingPrice) : 0;
@@ -134,10 +142,17 @@ export const CreatePin: React.FC = () => {
       itemType,
       stockCount: isSellable && !isBookable ? parseInt(stockCount, 10) : undefined,
       bookingSlots: slots,
+      ...(selectedStoreId ? { storeId: selectedStoreId } : {}),
     });
 
-    alert('Pin published successfully!');
-    navigate('/');
+    const activeStore = stores.find(s => s.id === selectedStoreId);
+    alert(activeStore ? `Pin published as ${activeStore.name}!` : 'Pin published successfully!');
+    
+    if (selectedStoreId) {
+      navigate(`/store/${selectedStoreId}`);
+    } else {
+      navigate('/');
+    }
   };
 
   return (
@@ -159,6 +174,90 @@ export const CreatePin: React.FC = () => {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+
+          {/* Post As Selector */}
+          <div style={{ backgroundColor: 'var(--bg-secondary)', padding: '14px 16px', borderRadius: '14px', border: '1px solid var(--border-color)' }}>
+            <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '8px' }}>
+              Post As
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {/* Personal Profile Option */}
+              <button
+                type="button"
+                onClick={() => setSelectedStoreId('')}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '20px',
+                  border: selectedStoreId === '' ? '2px solid var(--pinterest-red)' : '1px solid var(--border-color)',
+                  backgroundColor: selectedStoreId === '' ? '#fff0f6' : 'var(--bg-primary)',
+                  color: selectedStoreId === '' ? 'var(--pinterest-red)' : 'var(--text-primary)',
+                  fontWeight: selectedStoreId === '' ? 'bold' : 'normal',
+                  fontSize: '13px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                }}
+              >
+                <UserIcon size={15} />
+                Personal Account
+              </button>
+
+              {/* Store Options */}
+              {stores.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSelectedStoreId(s.id)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '20px',
+                    border: selectedStoreId === s.id ? '2px solid var(--pinterest-red)' : '1px solid var(--border-color)',
+                    backgroundColor: selectedStoreId === s.id ? '#fff0f6' : 'var(--bg-primary)',
+                    color: selectedStoreId === s.id ? 'var(--pinterest-red)' : 'var(--text-primary)',
+                    fontWeight: selectedStoreId === s.id ? 'bold' : 'normal',
+                    fontSize: '13px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  <img src={s.logoUrl} alt={s.name} style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'cover' }} />
+                  🏪 {s.name}
+                </button>
+              ))}
+
+              {/* Create Store Button */}
+              <button
+                type="button"
+                onClick={() => setShowCreateStoreModal(true)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '20px',
+                  border: '1px dashed var(--pinterest-red)',
+                  backgroundColor: 'transparent',
+                  color: 'var(--pinterest-red)',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                <Plus size={15} />
+                Create Store
+              </button>
+            </div>
+            {selectedStoreId && (
+              <p style={{ fontSize: '11px', color: '#1971c2', margin: '8px 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                ℹ️ This Pin will be posted as store <strong>{stores.find(s => s.id === selectedStoreId)?.name}</strong>.
+              </p>
+            )}
+          </div>
 
           {/* Image Upload */}
           <div className="form-group">
@@ -414,6 +513,16 @@ export const CreatePin: React.FC = () => {
           </button>
         </form>
       </div>
+
+      <CreateStoreModal
+        isOpen={showCreateStoreModal}
+        onClose={() => setShowCreateStoreModal(false)}
+        onStoreCreated={(newStore) => {
+          refreshStores();
+          setSelectedStoreId(newStore.id);
+        }}
+        activeUserId={activeUserId}
+      />
     </div>
   );
 };
