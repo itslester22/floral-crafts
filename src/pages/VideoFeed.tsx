@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Volume2, VolumeX, Music, Plus, Play, ArrowLeft } from 'lucide-react';
+import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Volume2, VolumeX, Music, Plus, Play, ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import { usePins, useBoards, useCart, isPinLiked, likePin, unlikePin, getCommentsByPinId, addCommentToPin } from '../services/db';
 
 export const VideoFeed: React.FC = () => {
@@ -9,8 +9,8 @@ export const VideoFeed: React.FC = () => {
   const { addToCart } = useCart();
   const { boards, createBoard, savePinToBoard } = useBoards();
 
-  // Filter video pins (fallback to all pins if no video pins, using video component)
-  const videoPins = pins.filter(p => p.mediaType === 'video' || p.videoUrl);
+  // All pins included in vertical scrolling feed (videos + photos)
+  const feedPins = pins;
 
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -34,9 +34,9 @@ export const VideoFeed: React.FC = () => {
 
   // Initialize likes & video observers
   useEffect(() => {
-    if (videoPins.length === 0) return;
+    if (feedPins.length === 0) return;
 
-    videoPins.forEach(async (p) => {
+    feedPins.forEach(async (p) => {
       if (activeUserId) {
         const liked = await isPinLiked(activeUserId, p.id);
         setLikesState(prev => ({ ...prev, [p.id]: { count: p.likes || 0, liked } }));
@@ -72,7 +72,7 @@ export const VideoFeed: React.FC = () => {
     return () => {
       videoElements.forEach((el) => observer.unobserve(el));
     };
-  }, [videoPins.length, activeUserId]);
+  }, [feedPins.length, activeUserId]);
 
   const togglePlayPause = (pinId: string) => {
     const videoEl = videoRefs.current[pinId];
@@ -89,7 +89,7 @@ export const VideoFeed: React.FC = () => {
 
   const handleLike = async (pinId: string) => {
     if (!activeUserId) {
-      alert('Please log in to like videos!');
+      alert('Please log in to like videos and photos!');
       return;
     }
     const current = likesState[pinId] || { count: 0, liked: false };
@@ -133,7 +133,7 @@ export const VideoFeed: React.FC = () => {
   const handleSaveToBoard = async (boardId: string) => {
     if (!savePinId) return;
     await savePinToBoard(savePinId, boardId);
-    alert('Saved video to board!');
+    alert('Saved to board!');
     setSavePinId(null);
   };
 
@@ -142,7 +142,7 @@ export const VideoFeed: React.FC = () => {
     if (!newBoardName.trim() || !savePinId) return;
     const newB = await createBoard(newBoardName.trim());
     await savePinToBoard(savePinId, newB.id);
-    alert(`Created board "${newB.name}" and saved video!`);
+    alert(`Created board "${newB.name}" and saved pin!`);
     setSavePinId(null);
     setNewBoardName('');
     setShowCreateBoard(false);
@@ -165,19 +165,19 @@ export const VideoFeed: React.FC = () => {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#000', color: '#fff' }}>
         <Play size={40} className="animate-pulse" style={{ color: 'var(--pinterest-red)' }} />
-        <p style={{ marginTop: '12px', fontSize: '14px' }}>Loading Videos...</p>
+        <p style={{ marginTop: '12px', fontSize: '14px' }}>Loading Feed...</p>
       </div>
     );
   }
 
-  if (videoPins.length === 0) {
+  if (feedPins.length === 0) {
     return (
       <div className="page-content" style={{ textAlign: 'center', padding: '60px 20px' }}>
         <Play size={48} style={{ color: 'var(--text-tertiary)', marginBottom: '12px' }} />
-        <h2>No Video Pins Yet</h2>
-        <p style={{ color: 'var(--text-tertiary)', marginBottom: '20px' }}>Be the first to post a video Pin or tutorial!</p>
+        <h2>No Pins Available</h2>
+        <p style={{ color: 'var(--text-tertiary)', marginBottom: '20px' }}>Be the first to post a photo or video Pin!</p>
         <button type="button" className="primary" onClick={() => navigate('/create')}>
-          + Post a Video Pin
+          + Post a Pin
         </button>
       </div>
     );
@@ -221,7 +221,7 @@ export const VideoFeed: React.FC = () => {
             <ArrowLeft size={22} />
           </button>
           <span style={{ fontSize: '16px', fontWeight: 'bold', letterSpacing: '0.02em' }}>
-            🎥 Watch &amp; Crafts
+            🎥 Watch &amp; Photos
           </span>
         </div>
 
@@ -235,8 +235,9 @@ export const VideoFeed: React.FC = () => {
         </button>
       </div>
 
-      {/* Video Feed items */}
-      {videoPins.map((pin) => {
+      {/* Vertical Feed items (Videos + Photos) */}
+      {feedPins.map((pin) => {
+        const isVideo = pin.mediaType === 'video' || pin.videoUrl;
         const likeInfo = likesState[pin.id] || { count: pin.likes || 0, liked: false };
         const videoSrc = pin.videoUrl || 'https://assets.mixkit.co/videos/preview/mixkit-hands-making-a-flower-arrangement-41566-large.mp4';
 
@@ -254,39 +255,82 @@ export const VideoFeed: React.FC = () => {
               overflow: 'hidden',
             }}
           >
-            {/* Video Player */}
-            <video
-              ref={(el) => { videoRefs.current[pin.id] = el; }}
-              src={videoSrc}
-              poster={pin.imageUrl}
-              loop
-              muted={isMuted}
-              playsInline
-              onClick={() => togglePlayPause(pin.id)}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                cursor: 'pointer',
-              }}
-            />
+            {/* Media Player: Video vs Photo */}
+            {isVideo ? (
+              <>
+                <video
+                  ref={(el) => { videoRefs.current[pin.id] = el; }}
+                  src={videoSrc}
+                  poster={pin.imageUrl}
+                  loop
+                  muted={isMuted}
+                  playsInline
+                  onClick={() => togglePlayPause(pin.id)}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    cursor: 'pointer',
+                  }}
+                />
 
-            {/* Play/Pause Overlay indicator when paused */}
-            {!isPlaying && (
+                {!isPlaying && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      backgroundColor: 'rgba(0,0,0,0.5)',
+                      borderRadius: '50%',
+                      padding: '16px',
+                      color: '#fff',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <Play size={36} fill="#fff" />
+                  </div>
+                )}
+              </>
+            ) : (
               <div
                 style={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  backgroundColor: 'rgba(0,0,0,0.5)',
-                  borderRadius: '50%',
-                  padding: '16px',
-                  color: '#fff',
-                  pointerEvents: 'none',
+                  width: '100%',
+                  height: '100%',
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: '#050505',
                 }}
               >
-                <Play size={36} fill="#fff" />
+                {/* Blurred backdrop image */}
+                <img
+                  src={pin.imageUrl}
+                  alt={pin.title}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    filter: 'blur(20px) brightness(0.4)',
+                    transform: 'scale(1.1)',
+                  }}
+                />
+                {/* Main Image */}
+                <img
+                  src={pin.imageUrl}
+                  alt={pin.title}
+                  style={{
+                    position: 'relative',
+                    maxWidth: '100%',
+                    maxHeight: '100%',
+                    objectFit: 'contain',
+                    zIndex: 2,
+                  }}
+                />
               </div>
             )}
 
@@ -297,9 +341,10 @@ export const VideoFeed: React.FC = () => {
                 bottom: 0,
                 left: 0,
                 right: 0,
-                height: '40%',
-                background: 'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.4), transparent)',
+                height: '45%',
+                background: 'linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.4), transparent)',
                 pointerEvents: 'none',
+                zIndex: 3,
               }}
             />
 
@@ -319,12 +364,12 @@ export const VideoFeed: React.FC = () => {
             >
               {/* Creator Avatar */}
               <Link
-                to={pin.creator.isStore ? `/store/${pin.creator.storeId}` : `/profile`}
+                to={pin.creator?.isStore ? `/store/${pin.creator.storeId}` : `/profile`}
                 style={{ position: 'relative', textDecoration: 'none' }}
               >
                 <img
-                  src={pin.creator.avatar}
-                  alt={pin.creator.name}
+                  src={pin.creator?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${pin.sellerId}`}
+                  alt={pin.creator?.name || 'Creator'}
                   style={{
                     width: '46px',
                     height: '46px',
@@ -434,14 +479,19 @@ export const VideoFeed: React.FC = () => {
               {/* Creator Name & Store Badge */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Link
-                  to={pin.creator.isStore ? `/store/${pin.creator.storeId}` : `/profile`}
+                  to={pin.creator?.isStore ? `/store/${pin.creator.storeId}` : `/profile`}
                   style={{ fontSize: '15px', fontWeight: 'bold', color: '#fff', textDecoration: 'none' }}
                 >
-                  @{pin.creator.username}
+                  @{pin.creator?.username || 'creator'}
                 </Link>
-                {pin.creator.isStore && (
+                {pin.creator?.isStore && (
                   <span style={{ fontSize: '10px', padding: '2px 8px', backgroundColor: '#e7f5ff', color: '#1971c2', borderRadius: '10px', fontWeight: 'bold' }}>
                     🏪 Store
+                  </span>
+                )}
+                {!isVideo && (
+                  <span style={{ fontSize: '10px', padding: '2px 8px', backgroundColor: 'rgba(255,255,255,0.2)', color: '#fff', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <ImageIcon size={10} /> Photo
                   </span>
                 )}
               </div>
@@ -534,8 +584,8 @@ export const VideoFeed: React.FC = () => {
 
               {/* Music Audio Bar */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.8)', marginTop: '2px' }}>
-                <Music size={12} className="animate-spin" />
-                <span>Original Audio - {pin.creator.name}</span>
+                <Music size={12} className={isVideo ? 'animate-spin' : ''} />
+                <span>{isVideo ? `Original Audio - ${pin.creator?.name || 'Creator'}` : `Floral Crafts Showcase`}</span>
               </div>
             </div>
           </div>
@@ -597,7 +647,7 @@ export const VideoFeed: React.FC = () => {
         <div className="save-sheet-backdrop" onClick={() => setSavePinId(null)}>
           <div className="save-sheet animate-fade-in" onClick={(e) => e.stopPropagation()}>
             <div className="save-sheet-header">
-              <span className="save-sheet-title">Save Video to Board</span>
+              <span className="save-sheet-title">Save to Board</span>
               <button type="button" className="secondary" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => setShowCreateBoard(!showCreateBoard)}>
                 {showCreateBoard ? 'Cancel' : 'Create Board'}
               </button>
