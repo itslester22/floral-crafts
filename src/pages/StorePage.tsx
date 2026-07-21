@@ -307,7 +307,7 @@ export const StorePage: React.FC = () => {
       </div>
 
       {/* Modal for editing store details */}
-      {showEditModal && (
+      {showEditModal && store && (
         <CreateStoreModal
           isOpen={showEditModal}
           onClose={() => setShowEditModal(false)}
@@ -316,6 +316,7 @@ export const StorePage: React.FC = () => {
             loadStoreData();
           }}
           activeUserId={activeUserId}
+          initialStore={store}
         />
       )}
     </div>

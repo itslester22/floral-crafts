@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { X, Store as StoreIcon, UploadCloud, Loader2 } from 'lucide-react';
-import { createStore, type Store } from '../services/db';
+import { createStore, updateStore, type Store } from '../services/db';
 
 interface CreateStoreModalProps {
   isOpen: boolean;
   onClose: () => void;
   onStoreCreated: (store: Store) => void;
   activeUserId: string;
+  initialStore?: Store;
 }
 
 export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
@@ -14,16 +15,21 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
   onClose,
   onStoreCreated,
   activeUserId,
+  initialStore,
 }) => {
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
-  const [category, setCategory] = useState('Flowers');
-  const [description, setDescription] = useState('');
-  const [logoUrl, setLogoUrl] = useState('');
-  const [bannerUrl, setBannerUrl] = useState('');
+  const isEditing = !!initialStore;
+  const [name, setName] = useState(initialStore?.name || '');
+  const [username, setUsername] = useState(initialStore?.username || '');
+  const [category, setCategory] = useState(initialStore?.category || 'Flowers');
+  const [description, setDescription] = useState(initialStore?.description || '');
+  const [logoUrl, setLogoUrl] = useState(initialStore?.logoUrl || '');
+  const [bannerUrl, setBannerUrl] = useState(initialStore?.bannerUrl || '');
+  const [gcashNumber, setGcashNumber] = useState(initialStore?.gcashNumber || '');
+  const [gcashQrUrl, setGcashQrUrl] = useState(initialStore?.gcashQrUrl || '');
 
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [uploadingQr, setUploadingQr] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -92,6 +98,21 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
     }
   };
 
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQr(true);
+    setError('');
+    try {
+      const url = await uploadToCloudinary(file);
+      setGcashQrUrl(url);
+    } catch (err: any) {
+      setError('QR code upload failed. Please try again.');
+    } finally {
+      setUploadingQr(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setError('Store Name is required');
@@ -106,17 +127,32 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
       const formattedHandle = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
       const defaultLogo = logoUrl.trim() || `https://api.dicebear.com/7.x/shapes/svg?seed=${name}`;
       
-      const newStore = await createStore({
-        name: name.trim(),
-        username: formattedHandle,
-        ownerId: activeUserId,
-        logoUrl: defaultLogo,
-        bannerUrl: bannerUrl.trim() || undefined,
-        description: description.trim(),
-        category,
-      });
-
-      onStoreCreated(newStore);
+      if (isEditing && initialStore) {
+        const updated = await updateStore(initialStore.id, {
+          name: name.trim(),
+          username: formattedHandle,
+          logoUrl: defaultLogo,
+          bannerUrl: bannerUrl.trim() || undefined,
+          description: description.trim(),
+          category,
+          gcashNumber: gcashNumber.trim() || undefined,
+          gcashQrUrl: gcashQrUrl.trim() || undefined,
+        });
+        onStoreCreated(updated);
+      } else {
+        const newStore = await createStore({
+          name: name.trim(),
+          username: formattedHandle,
+          ownerId: activeUserId,
+          logoUrl: defaultLogo,
+          bannerUrl: bannerUrl.trim() || undefined,
+          description: description.trim(),
+          category,
+          gcashNumber: gcashNumber.trim() || undefined,
+          gcashQrUrl: gcashQrUrl.trim() || undefined,
+        });
+        onStoreCreated(newStore);
+      }
       onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to create store.');
@@ -146,8 +182,8 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
               <StoreIcon size={24} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>Create a Store</h3>
-              <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>Build your brand &amp; post Pins as a store</span>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>{isEditing ? 'Edit Store' : 'Create a Store'}</h3>
+              <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>{isEditing ? 'Update your store details & payment info' : 'Build your brand & post Pins as a store'}</span>
             </div>
           </div>
           <button type="button" className="pin-icon-btn" onClick={onClose}>
@@ -265,14 +301,53 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
             </div>
           </div>
 
+          {/* Payment Info - GCash */}
+          <div style={{ backgroundColor: 'var(--bg-secondary)', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              💳 Payment Info <span style={{ fontSize: '11px', fontWeight: 'normal', color: 'var(--text-tertiary)' }}>(optional)</span>
+            </h4>
+            <p style={{ margin: 0, fontSize: '11px', color: 'var(--text-tertiary)', lineHeight: 1.4 }}>
+              Add your GCash number or QR code so buyers can pay you directly.
+            </p>
+            <div className="form-group" style={{ margin: 0 }}>
+              <label style={{ fontSize: '12px', fontWeight: 'bold' }}>GCash Mobile Number</label>
+              <input
+                type="tel"
+                className="form-input"
+                placeholder="09XX XXX XXXX"
+                value={gcashNumber}
+                onChange={(e) => setGcashNumber(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '6px' }}>GCash QR Code</label>
+              <label style={{ border: '1px dashed var(--border-color)', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', backgroundColor: 'var(--bg-primary)', minHeight: '100px' }}>
+                {uploadingQr ? (
+                  <Loader2 size={20} className="animate-spin" style={{ color: 'var(--pinterest-red)' }} />
+                ) : gcashQrUrl ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                    <img src={gcashQrUrl} alt="GCash QR" style={{ width: '80px', height: '80px', borderRadius: '8px', objectFit: 'contain' }} />
+                    <span style={{ fontSize: '10px', color: '#40c057' }}>✓ QR uploaded</span>
+                  </div>
+                ) : (
+                  <>
+                    <UploadCloud size={20} style={{ color: 'var(--text-tertiary)' }} />
+                    <span style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>Upload QR Code</span>
+                  </>
+                )}
+                <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleQrUpload} disabled={uploadingQr} />
+              </label>
+            </div>
+          </div>
+
           <button
             type="submit"
             className="primary"
-            disabled={submitting || uploadingLogo || uploadingBanner}
+            disabled={submitting || uploadingLogo || uploadingBanner || uploadingQr}
             style={{ width: '100%', padding: '14px', fontSize: '15px', marginTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
           >
             {submitting ? <Loader2 size={18} className="animate-spin" /> : <StoreIcon size={18} />}
-            {submitting ? 'Creating Store...' : 'Create Store'}
+            {submitting ? (isEditing ? 'Updating...' : 'Creating Store...') : (isEditing ? 'Update Store' : 'Create Store')}
           </button>
         </form>
       </div>
