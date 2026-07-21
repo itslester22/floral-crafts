@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, ShoppingBag, Package, Star, Calendar, CheckCircle2, AlertCircle, LogOut, Camera, Loader2, Store as StoreIcon, Plus, ExternalLink } from 'lucide-react';
+import { Settings, ShoppingBag, Package, Star, LogOut, Camera, Loader2, Store as StoreIcon, Plus, ExternalLink } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -23,6 +23,7 @@ import type { User as DBUser, Order, Review, Store } from '../services/db';
 import { MasonryGrid } from '../components/MasonryGrid';
 import { ProfileHeaderSkeleton, OrderItemSkeleton, MasonrySkeletonLoader } from '../components/Skeleton';
 import { CreateStoreModal } from '../components/CreateStoreModal';
+import { OrderCard } from '../components/OrderCard';
 
 interface ProfilePageProps {
   showSettingsModal?: boolean;
@@ -50,7 +51,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
 
   // View states
   const [activeTab, setActiveTab] = useState<'created' | 'saved' | 'liked' | 'stores' | 'orders'>('saved');
-  const [showBuyerOrders, setShowBuyerOrders] = useState(false);
   const [showSellerDashboard, setShowSellerDashboard] = useState(false);
 
   // Profile vs Store view toggle
@@ -340,9 +340,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
     loadProfileData(activeUserId);
   }, [activeUserId]);
 
-  const handleUpdateStatus = async (orderId: string, newStatus: Order['status']) => {
+  const handleUpdateStatus = async (orderId: string, newStatus: Order['status'], extra?: { trackingNumber?: string; cancelReason?: string }) => {
     try {
-      await updateOrderStatus(orderId, newStatus);
+      await updateOrderStatus(orderId, newStatus, extra);
       alert(`Order status updated to: ${newStatus.replace('_', ' ')}`);
       loadProfileData(activeUserId);
     } catch (e) {
@@ -373,17 +373,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
       alert('Failed to submit review.');
     } finally {
       setSubmittingReview(false);
-    }
-  };
-
-  const getStatusColor = (status: Order['status']) => {
-    switch (status) {
-      case 'pending': return { bg: '#fff9e6', text: '#b28900' };
-      case 'accepted': return { bg: '#e6fcf5', text: '#0ca678' };
-      case 'in_progress': return { bg: '#e7f5ff', text: '#1971c2' };
-      case 'completed': return { bg: '#f4fce3', text: '#5c7f12' };
-      case 'cancelled': return { bg: '#fff5f5', text: '#fa5252' };
-      default: return { bg: 'var(--bg-secondary)', text: 'var(--text-secondary)' };
     }
   };
 
@@ -554,35 +543,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
 
           {/* Action buttons */}
           <div className="profile-actions" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            {/* Buyer Purchases button */}
+            {/* Orders Management button */}
             <button
               type="button"
-              className={`secondary ${showBuyerOrders ? 'active' : ''}`}
+              className={`secondary ${activeTab === 'orders' ? 'active' : ''}`}
               style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '24px' }}
               onClick={() => {
-                setShowBuyerOrders(!showBuyerOrders);
+                setActiveTab(activeTab === 'orders' ? 'saved' : 'orders');
                 setShowSellerDashboard(false);
               }}
             >
               <ShoppingBag size={16} />
-              {showBuyerOrders ? 'Hide Purchases' : 'Order History'}
+              {activeTab === 'orders' ? 'Back to Pins' : '📦 Orders'}
             </button>
-
-            {/* Seller dashboard button */}
-            {user.isSeller && (
-              <button
-                type="button"
-                className={`secondary ${showSellerDashboard ? 'active' : ''}`}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '24px', backgroundColor: showSellerDashboard ? 'var(--bg-hover)' : '' }}
-                onClick={() => {
-                  setShowSellerDashboard(!showSellerDashboard);
-                  setShowBuyerOrders(false);
-                }}
-              >
-                <Package size={16} />
-                {showSellerDashboard ? 'Hide Store' : 'Seller Dashboard'}
-              </button>
-            )}
             
             <button
               type="button"
@@ -605,359 +578,141 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
             </button>
           </div>
 
-          {/* Order History View for Buyers */}
-          {showBuyerOrders && (
-            <div
-              className="animate-fade-in"
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--bg-secondary)',
-                borderRadius: '16px',
-                padding: '16px',
-                textAlign: 'left',
-                marginBottom: '24px'
-              }}
-            >
-              <h3 style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Package size={16} />
-                Recent Purchases & Bookings
-              </h3>
-
-              {buyerOrders.length === 0 ? (
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', padding: '12px 0' }}>
-                  You haven't made any purchases yet. Click "Buy Now" or "Book Now" on shoppable pins!
-                </p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {buyerOrders.map((order: any) => {
-                    const colors = getStatusColor(order.status);
-                    return (
-                      <div
-                        key={order.id}
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '10px',
-                          padding: '12px',
-                          borderRadius: '12px',
-                          backgroundColor: 'var(--bg-primary)',
-                          border: '1px solid var(--border-color)'
-                        }}
-                      >
-                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                          <img
-                            src={order.pinImageUrl}
-                            alt={order.pinTitle}
-                            style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: '8px' }}
-                          />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '13px', fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {order.pinTitle}
-                            </div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
-                              Order ID: #{order.id} • Qty: {order.quantity}
-                            </div>
-                            {order.bookingSlot && (
-                              <div style={{ fontSize: '11px', color: 'var(--pinterest-red)', fontWeight: 'bold', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <Calendar size={12} />
-                                <span>Booked for: {order.bookingSlot}</span>
-                              </div>
-                            )}
-                          </div>
-                          
-                          <div style={{ textAlign: 'right' }}>
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                fontWeight: 'bold',
-                                padding: '3px 8px',
-                                borderRadius: '12px',
-                                backgroundColor: colors.bg,
-                                color: colors.text,
-                                border: `1px solid ${colors.text}22`
-                              }}
-                            >
-                              {order.status.toUpperCase()}
-                            </span>
-                            <div style={{ fontSize: '13px', fontWeight: 'bold', marginTop: '6px', color: 'var(--pinterest-red)' }}>
-                              ₱{(order.price * order.quantity).toFixed(2)}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Order Notes / Shipping Info */}
-                        {order.notes && (
-                          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', padding: '6px 8px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px' }}>
-                            <strong>Buyer Details:</strong> {order.notes}
-                          </div>
-                        )}
-
-                        {/* Buyer Review Submission Logic */}
-                        {order.status === 'completed' && !order.reviewId && (
-                          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '10px', marginTop: '4px' }}>
-                            {reviewOrderId === order.id ? (
-                              <form onSubmit={(e) => handleReviewSubmit(e, order)} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                  <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Rating:</span>
-                                  <div style={{ display: 'flex', gap: '4px' }}>
-                                    {[1, 2, 3, 4, 5].map((star) => (
-                                      <button
-                                        key={star}
-                                        type="button"
-                                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: star <= reviewRating ? '#fcc419' : 'var(--text-tertiary)' }}
-                                        onClick={() => setReviewRating(star)}
-                                      >
-                                        <Star size={16} fill={star <= reviewRating ? '#fcc419' : 'none'} />
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                                
-                                <textarea
-                                  className="form-textarea"
-                                  placeholder="Write a feedback review for this purchase..."
-                                  rows={2}
-                                  style={{ fontSize: '12px' }}
-                                  value={reviewComment}
-                                  onChange={(e) => setReviewComment(e.target.value)}
-                                  required
-                                />
-
-                                <div style={{ display: 'flex', gap: '8px', alignSelf: 'flex-end' }}>
-                                  <button
-                                    type="button"
-                                    className="secondary"
-                                    style={{ fontSize: '11px', padding: '6px 12px' }}
-                                    onClick={() => setReviewOrderId(null)}
-                                  >
-                                    Cancel
-                                  </button>
-                                  <button
-                                    type="submit"
-                                    className="primary"
-                                    disabled={submittingReview}
-                                    style={{ fontSize: '11px', padding: '6px 12px' }}
-                                  >
-                                    Submit Review
-                                  </button>
-                                </div>
-                              </form>
-                            ) : (
-                              <button
-                                type="button"
-                                className="primary"
-                                style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px' }}
-                                onClick={() => {
-                                  setReviewOrderId(order.id);
-                                  setReviewRating(5);
-                                  setReviewComment('');
-                                }}
-                              >
-                                Write a Seller Review
-                              </button>
-                            )}
-                          </div>
-                        )}
-
-                        {order.reviewId && (
-                          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '8px', marginTop: '4px', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <Star size={12} fill="#fcc419" color="#fcc419" />
-                            <span>You left a review rating for this purchase. Review recorded!</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Seller Dashboard (Incoming Orders list) */}
-          {showSellerDashboard && user.isSeller && (
-            <div
-              className="animate-fade-in"
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--bg-secondary)',
-                borderRadius: '16px',
-                padding: '16px',
-                textAlign: 'left',
-                marginBottom: '24px'
-              }}
-            >
-              <h3 style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Package size={16} />
-                Incoming Orders & Bookings Received
-              </h3>
-
-              {sellerOrders.length === 0 ? (
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', padding: '12px 0' }}>
-                  No orders or service bookings received from buyers yet.
-                </p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {sellerOrders.map((order: any) => {
-                    const colors = getStatusColor(order.status);
-                    return (
-                      <div
-                        key={order.id}
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '10px',
-                          padding: '12px',
-                          borderRadius: '12px',
-                          backgroundColor: 'var(--bg-primary)',
-                          border: '1px solid var(--border-color)'
-                        }}
-                      >
-                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                          <img
-                            src={order.pinImageUrl}
-                            alt={order.pinTitle}
-                            style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: '8px' }}
-                          />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '13px', fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {order.pinTitle}
-                            </div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
-                              Order ID: #{order.id} • Buyer ID: {order.buyerId} • Qty: {order.quantity}
-                            </div>
-                            {order.bookingSlot && (
-                              <div style={{ fontSize: '11px', color: 'var(--pinterest-red)', fontWeight: 'bold', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <Calendar size={12} />
-                                <span>Service Slot: {order.bookingSlot}</span>
-                              </div>
-                            )}
-                          </div>
-                          
-                          <div style={{ textAlign: 'right' }}>
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                fontWeight: 'bold',
-                                padding: '3px 8px',
-                                borderRadius: '12px',
-                                backgroundColor: colors.bg,
-                                color: colors.text,
-                                border: `1px solid ${colors.text}22`
-                              }}
-                            >
-                              {order.status.toUpperCase()}
-                            </span>
-                            <div style={{ fontSize: '13px', fontWeight: 'bold', marginTop: '6px', color: 'var(--text-primary)' }}>
-                              ₱{(order.price * order.quantity).toFixed(2)}
-                            </div>
-                          </div>
-                        </div>
-
-                        {order.notes && (
-                          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', padding: '6px 8px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px' }}>
-                            <strong>Shipping/Booking info:</strong> {order.notes}
-                          </div>
-                        )}
-
-                        {/* Status Update Actions */}
-                        <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '10px', marginTop: '4px' }}>
-                          {order.status === 'pending' && (
-                            <>
-                              <button
-                                type="button"
-                                className="primary"
-                                style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px' }}
-                                onClick={() => handleUpdateStatus(order.id, 'accepted')}
-                              >
-                                Accept Booking/Order
-                              </button>
-                              <button
-                                type="button"
-                                className="secondary"
-                                style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px', color: 'var(--pinterest-red)' }}
-                                onClick={() => handleUpdateStatus(order.id, 'cancelled')}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          )}
-                          
-                          {order.status === 'accepted' && (
-                            <>
-                              <button
-                                type="button"
-                                className="primary"
-                                style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px' }}
-                                onClick={() => handleUpdateStatus(order.id, 'in_progress')}
-                              >
-                                Mark "In Progress"
-                              </button>
-                              <button
-                                type="button"
-                                className="secondary"
-                                style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px', color: 'var(--pinterest-red)' }}
-                                onClick={() => handleUpdateStatus(order.id, 'cancelled')}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          )}
-
-                          {order.status === 'in_progress' && (
-                            <button
-                              type="button"
-                              className="primary"
-                              style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px', backgroundColor: '#5c7f12', border: '1px solid #5c7f12' }}
-                              onClick={() => handleUpdateStatus(order.id, 'completed')}
-                            >
-                              Mark "Completed"
-                            </button>
-                          )}
-
-                          {order.status === 'completed' && (
-                            <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <CheckCircle2 size={14} color="#5c7f12" /> Order Completed successfully!
-                            </span>
-                          )}
-
-                          {order.status === 'cancelled' && (
-                            <span style={{ fontSize: '11px', color: '#fa5252', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <AlertCircle size={14} /> Order Cancelled
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+          {/* ===== SHOPEE-STYLE ORDER MANAGEMENT VIEW ===== */}
+          {activeTab === 'orders' && (
+            <div className="animate-fade-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+              {/* Buyer/Seller Order Toggle (only for sellers) */}
+              {user.isSeller && (
+                <div style={{ display: 'flex', gap: '8px', backgroundColor: 'var(--bg-secondary)', borderRadius: '12px', padding: '4px' }}>
+                  <button
+                    type="button"
+                    style={{
+                      flex: 1,
+                      padding: '10px',
+                      fontSize: '13px',
+                      fontWeight: 'bold',
+                      borderRadius: '10px',
+                      border: 'none',
+                      backgroundColor: !showSellerDashboard ? 'var(--bg-primary)' : 'transparent',
+                      color: !showSellerDashboard ? 'var(--pinterest-red)' : 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      boxShadow: !showSellerDashboard ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                      transition: 'all 0.2s',
+                    }}
+                    onClick={() => setShowSellerDashboard(false)}
+                  >
+                    🛒 My Purchases ({buyerOrders.length})
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      flex: 1,
+                      padding: '10px',
+                      fontSize: '13px',
+                      fontWeight: 'bold',
+                      borderRadius: '10px',
+                      border: 'none',
+                      backgroundColor: showSellerDashboard ? 'var(--bg-primary)' : 'transparent',
+                      color: showSellerDashboard ? 'var(--pinterest-red)' : 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      boxShadow: showSellerDashboard ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                      transition: 'all 0.2s',
+                    }}
+                    onClick={() => setShowSellerDashboard(true)}
+                  >
+                    📦 Incoming ({sellerOrders.length})
+                  </button>
                 </div>
               )}
 
-              {/* Seller Reviews List */}
-              <div style={{ marginTop: '20px', borderTop: '1px solid var(--border-color)', paddingTop: '15px' }}>
-                <h4 style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Star size={14} fill="#fcc419" color="#fcc419" />
-                  <span>Store Customer Reviews ({sellerReviews.length})</span>
-                </h4>
-                {sellerReviews.length === 0 ? (
-                  <p style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>No reviews received yet.</p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {sellerReviews.map((rev) => (
-                      <div key={rev.id} style={{ fontSize: '12px', padding: '8px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                          <span style={{ fontWeight: 'bold' }}>Buyer: {rev.buyerId}</span>
-                          <div style={{ display: 'flex', gap: '2px' }}>
-                            {Array.from({ length: 5 }).map((_, i) => (
-                              <Star key={i} size={10} fill={i < rev.rating ? '#fcc419' : 'none'} color={i < rev.rating ? '#fcc419' : 'var(--text-tertiary)'} />
-                            ))}
+              {/* ===== BUYER PURCHASES ===== */}
+              {!showSellerDashboard && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', margin: 0, padding: '0 4px' }}>
+                    <ShoppingBag size={16} />
+                    My Purchases
+                  </h3>
+                  {buyerOrders.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '48px 20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '16px' }}>
+                      <ShoppingBag size={40} style={{ color: 'var(--text-tertiary)', marginBottom: '12px' }} />
+                      <h3 style={{ margin: '0 0 4px', fontSize: '16px', color: 'var(--text-primary)' }}>No Purchases Yet</h3>
+                      <p style={{ fontSize: '13px', color: 'var(--text-tertiary)', margin: 0 }}>
+                        Browse pins and tap "Buy Now" to place your first order!
+                      </p>
+                    </div>
+                  ) : (
+                    buyerOrders.map((order: any) => (
+                      <OrderCard
+                        key={order.id}
+                        order={order}
+                        role="buyer"
+                        onUpdateStatus={handleUpdateStatus}
+                        onReview={(id) => { setReviewOrderId(id); setReviewRating(5); setReviewComment(''); }}
+                        reviewOrderId={reviewOrderId}
+                        reviewRating={reviewRating}
+                        reviewComment={reviewComment}
+                        setReviewRating={setReviewRating}
+                        setReviewComment={setReviewComment}
+                        onSubmitReview={(e) => handleReviewSubmit(e, order)}
+                        submittingReview={submittingReview}
+                      />
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* ===== SELLER INCOMING ORDERS ===== */}
+              {showSellerDashboard && user.isSeller && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', margin: 0, padding: '0 4px' }}>
+                    <Package size={16} />
+                    Incoming Orders
+                  </h3>
+                  {sellerOrders.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '48px 20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '16px' }}>
+                      <Package size={40} style={{ color: 'var(--text-tertiary)', marginBottom: '12px' }} />
+                      <h3 style={{ margin: '0 0 4px', fontSize: '16px', color: 'var(--text-primary)' }}>No Incoming Orders</h3>
+                      <p style={{ fontSize: '13px', color: 'var(--text-tertiary)', margin: 0 }}>
+                        Orders from buyers will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    sellerOrders.map((order: any) => (
+                      <OrderCard
+                        key={order.id}
+                        order={order}
+                        role="seller"
+                        onUpdateStatus={handleUpdateStatus}
+                      />
+                    ))
+                  )}
+
+                  {/* Seller Reviews */}
+                  {sellerReviews.length > 0 && (
+                    <div style={{ marginTop: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
+                      <h4 style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Star size={14} fill="#fcc419" color="#fcc419" />
+                        Customer Reviews ({sellerReviews.length})
+                      </h4>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {sellerReviews.map((rev) => (
+                          <div key={rev.id} style={{ fontSize: '12px', padding: '10px', backgroundColor: 'var(--bg-secondary)', borderRadius: '10px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                              <span style={{ fontWeight: 'bold' }}>Buyer</span>
+                              <div style={{ display: 'flex', gap: '2px' }}>
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Star key={i} size={10} fill={i < rev.rating ? '#fcc419' : 'none'} color={i < rev.rating ? '#fcc419' : 'var(--text-tertiary)'} />
+                                ))}
+                              </div>
+                            </div>
+                            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>{rev.comment}</p>
                           </div>
-                        </div>
-                        <p style={{ color: 'var(--text-secondary)' }}>{rev.comment}</p>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -970,7 +725,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                   className={`profile-tab-btn ${activeTab === 'created' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('created');
-                    setShowBuyerOrders(false);
                     setShowSellerDashboard(false);
                   }}
                 >
@@ -981,7 +735,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                   className={`profile-tab-btn ${activeTab === 'saved' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('saved');
-                    setShowBuyerOrders(false);
                     setShowSellerDashboard(false);
                   }}
                 >
@@ -992,7 +745,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                   className={`profile-tab-btn ${activeTab === 'liked' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('liked');
-                    setShowBuyerOrders(false);
                     setShowSellerDashboard(false);
                   }}
                 >
@@ -1003,7 +755,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                   className={`profile-tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('orders');
-                    setShowBuyerOrders(false);
                     setShowSellerDashboard(false);
                   }}
                 >
@@ -1017,7 +768,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                   className={`profile-tab-btn ${activeTab === 'created' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('created');
-                    setShowBuyerOrders(false);
                     setShowSellerDashboard(false);
                   }}
                 >
@@ -1028,7 +778,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                   className={`profile-tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('orders');
-                    setShowBuyerOrders(false);
                     setShowSellerDashboard(false);
                   }}
                 >
@@ -1041,7 +790,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
               className={`profile-tab-btn ${activeTab === 'stores' ? 'active' : ''}`}
               onClick={() => {
                 setActiveTab('stores');
-                setShowBuyerOrders(false);
                 setShowSellerDashboard(false);
               }}
             >
@@ -1099,247 +847,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                 </div>
               ) : (
                 <MasonryGrid pins={likedPinsList} />
-              )}
-            </div>
-          ) : activeTab === 'orders' ? (
-            /* Orders Tab Content */
-            <div className="animate-fade-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {/* Buyer Orders Section */}
-              <div style={{ backgroundColor: 'var(--bg-secondary)', borderRadius: '16px', padding: '16px', textAlign: 'left' }}>
-                <h3 style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <ShoppingBag size={16} />
-                  My Purchases ({buyerOrders.length})
-                </h3>
-                {buyerOrders.length === 0 ? (
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', padding: '16px 0' }}>
-                    You haven't made any purchases yet. Browse pins and tap "Buy Now"!
-                  </p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    {buyerOrders.map((order: any) => {
-                      const colors = getStatusColor(order.status);
-                      return (
-                        <div
-                          key={order.id}
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '10px',
-                            padding: '12px',
-                            borderRadius: '12px',
-                            backgroundColor: 'var(--bg-primary)',
-                            border: '1px solid var(--border-color)'
-                          }}
-                        >
-                          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                            <img
-                              src={order.pinImageUrl}
-                              alt={order.pinTitle}
-                              style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: '8px' }}
-                            />
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: '13px', fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {order.pinTitle}
-                              </div>
-                              <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
-                                Order #{order.id} • Qty: {order.quantity}
-                              </div>
-                              {order.bookingSlot && (
-                                <div style={{ fontSize: '11px', color: 'var(--pinterest-red)', fontWeight: 'bold', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                  <Calendar size={12} />
-                                  <span>Booked: {order.bookingSlot}</span>
-                                </div>
-                              )}
-                            </div>
-                            <div style={{ textAlign: 'right' }}>
-                              <span
-                                style={{
-                                  fontSize: '10px',
-                                  fontWeight: 'bold',
-                                  padding: '3px 8px',
-                                  borderRadius: '12px',
-                                  backgroundColor: colors.bg,
-                                  color: colors.text,
-                                  border: `1px solid ${colors.text}22`
-                                }}
-                              >
-                                {order.status.toUpperCase()}
-                              </span>
-                              <div style={{ fontSize: '13px', fontWeight: 'bold', marginTop: '6px', color: 'var(--pinterest-red)' }}>
-                                ₱{(order.price * order.quantity).toFixed(2)}
-                              </div>
-                            </div>
-                          </div>
-                          {order.notes && (
-                            <div style={{ fontSize: '11px', color: 'var(--text-secondary)', padding: '6px 8px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px' }}>
-                              <strong>Details:</strong> {order.notes}
-                            </div>
-                          )}
-                          {/* Review for completed orders */}
-                          {order.status === 'completed' && !order.reviewId && (
-                            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '10px', marginTop: '4px' }}>
-                              {reviewOrderId === order.id ? (
-                                <form onSubmit={(e) => handleReviewSubmit(e, order)} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Rating:</span>
-                                    <div style={{ display: 'flex', gap: '4px' }}>
-                                      {[1, 2, 3, 4, 5].map((star) => (
-                                        <button
-                                          key={star}
-                                          type="button"
-                                          style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: star <= reviewRating ? '#fcc419' : 'var(--text-tertiary)' }}
-                                          onClick={() => setReviewRating(star)}
-                                        >
-                                          <Star size={16} fill={star <= reviewRating ? '#fcc419' : 'none'} />
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </div>
-                                  <textarea
-                                    className="form-textarea"
-                                    placeholder="Write a review..."
-                                    rows={2}
-                                    style={{ fontSize: '12px' }}
-                                    value={reviewComment}
-                                    onChange={(e) => setReviewComment(e.target.value)}
-                                    required
-                                  />
-                                  <div style={{ display: 'flex', gap: '8px', alignSelf: 'flex-end' }}>
-                                    <button type="button" className="secondary" style={{ fontSize: '11px', padding: '6px 12px' }} onClick={() => setReviewOrderId(null)}>Cancel</button>
-                                    <button type="submit" className="primary" disabled={submittingReview} style={{ fontSize: '11px', padding: '6px 12px' }}>Submit</button>
-                                  </div>
-                                </form>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="primary"
-                                  style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '16px' }}
-                                  onClick={() => { setReviewOrderId(order.id); setReviewRating(5); setReviewComment(''); }}
-                                >
-                                  Write a Review
-                                </button>
-                              )}
-                            </div>
-                          )}
-                          {order.reviewId && (
-                            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '8px', marginTop: '4px', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <Star size={12} fill="#fcc419" color="#fcc419" />
-                              Review submitted for this purchase.
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Seller Incoming Orders Section */}
-              {user.isSeller && (
-                <div style={{ backgroundColor: 'var(--bg-secondary)', borderRadius: '16px', padding: '16px', textAlign: 'left' }}>
-                  <h3 style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Package size={16} />
-                    Incoming Orders ({sellerOrders.length})
-                  </h3>
-                  {sellerOrders.length === 0 ? (
-                    <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', padding: '16px 0' }}>
-                      No incoming orders or bookings yet.
-                    </p>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      {sellerOrders.map((order: any) => {
-                        const colors = getStatusColor(order.status);
-                        return (
-                          <div
-                            key={order.id}
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '10px',
-                              padding: '12px',
-                              borderRadius: '12px',
-                              backgroundColor: 'var(--bg-primary)',
-                              border: '1px solid var(--border-color)'
-                            }}
-                          >
-                            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                              <img
-                                src={order.pinImageUrl}
-                                alt={order.pinTitle}
-                                style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: '8px' }}
-                              />
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: '13px', fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  {order.pinTitle}
-                                </div>
-                                <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
-                                  #{order.id} • From: {order.buyerId} • Qty: {order.quantity}
-                                </div>
-                                {order.bookingSlot && (
-                                  <div style={{ fontSize: '11px', color: 'var(--pinterest-red)', fontWeight: 'bold', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                    <Calendar size={12} />
-                                    <span>Slot: {order.bookingSlot}</span>
-                                  </div>
-                                )}
-                              </div>
-                              <div style={{ textAlign: 'right' }}>
-                                <span
-                                  style={{
-                                    fontSize: '10px',
-                                    fontWeight: 'bold',
-                                    padding: '3px 8px',
-                                    borderRadius: '12px',
-                                    backgroundColor: colors.bg,
-                                    color: colors.text,
-                                    border: `1px solid ${colors.text}22`
-                                  }}
-                                >
-                                  {order.status.toUpperCase()}
-                                </span>
-                                <div style={{ fontSize: '13px', fontWeight: 'bold', marginTop: '6px', color: 'var(--text-primary)' }}>
-                                  ₱{(order.price * order.quantity).toFixed(2)}
-                                </div>
-                              </div>
-                            </div>
-                            {order.notes && (
-                              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', padding: '6px 8px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px' }}>
-                                <strong>Info:</strong> {order.notes}
-                              </div>
-                            )}
-                            {/* Status actions */}
-                            <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '10px', marginTop: '4px' }}>
-                              {order.status === 'pending' && (
-                                <>
-                                  <button type="button" className="primary" style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px' }} onClick={() => handleUpdateStatus(order.id, 'accepted')}>Accept</button>
-                                  <button type="button" className="secondary" style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px', color: 'var(--pinterest-red)' }} onClick={() => handleUpdateStatus(order.id, 'cancelled')}>Cancel</button>
-                                </>
-                              )}
-                              {order.status === 'accepted' && (
-                                <>
-                                  <button type="button" className="primary" style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px' }} onClick={() => handleUpdateStatus(order.id, 'in_progress')}>Mark In Progress</button>
-                                  <button type="button" className="secondary" style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px', color: 'var(--pinterest-red)' }} onClick={() => handleUpdateStatus(order.id, 'cancelled')}>Cancel</button>
-                                </>
-                              )}
-                              {order.status === 'in_progress' && (
-                                <button type="button" className="primary" style={{ fontSize: '11px', padding: '6px 12px', borderRadius: '16px', backgroundColor: '#5c7f12', border: '1px solid #5c7f12' }} onClick={() => handleUpdateStatus(order.id, 'completed')}>Mark Completed</button>
-                              )}
-                              {order.status === 'completed' && (
-                                <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                  <CheckCircle2 size={14} color="#5c7f12" /> Completed!
-                                </span>
-                              )}
-                              {order.status === 'cancelled' && (
-                                <span style={{ fontSize: '11px', color: '#fa5252', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                  <AlertCircle size={14} /> Cancelled
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
               )}
             </div>
           ) : (
