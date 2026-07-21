@@ -110,6 +110,8 @@ export const CartPage: React.FC = () => {
 
       clearCart();
       setCheckoutStep('success');
+      // Notify other pages (e.g., ProfilePage) that an order was created
+      window.dispatchEvent(new Event('order-created'));
     } catch (err) {
       console.error(err);
       alert('Checkout failed, please try again.');
