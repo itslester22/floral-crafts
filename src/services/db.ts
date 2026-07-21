@@ -2479,12 +2479,15 @@ export function useOrders() {
   const refreshOrders = async () => {
     const userId = localStorage.getItem('profile_active_uid') || '';
     const user = await getUserById(userId);
-    let all: Order[] = [];
-    if (user?.isSeller) {
-      all = await getOrdersBySellerId(userId);
-    } else {
-      all = await getOrdersByBuyerId(userId);
-    }
+    // Always fetch BOTH buyer and seller orders so users who are both can see all
+    const [buyerOrdersList, sellerOrdersList] = await Promise.all([
+      getOrdersByBuyerId(userId),
+      user?.isSeller ? getOrdersBySellerId(userId) : Promise.resolve([])
+    ]);
+    // Merge and deduplicate (in case an order has matching buyerId and sellerId)
+    const allMap = new Map<string, Order>();
+    [...buyerOrdersList, ...sellerOrdersList].forEach(o => allMap.set(o.id, o));
+    const all = Array.from(allMap.values());
     const pinsList = await getPins();
 
     const decorated = all.map(o => {

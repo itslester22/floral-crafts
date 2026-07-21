@@ -58,6 +58,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
   const [profileView, setProfileView] = useState<'profile' | 'store'>('profile');
   const [selectedStoreId, setSelectedStoreId] = useState<string>('');
 
+  // Refresh trigger for cross-tab updates (e.g., after creating an order from CartPage)
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  useEffect(() => {
+    const handleOrderCreated = () => {
+      setRefreshTrigger(prev => prev + 1);
+    };
+    window.addEventListener('order-created', handleOrderCreated);
+    return () => window.removeEventListener('order-created', handleOrderCreated);
+  }, []);
+
   useEffect(() => {
     if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -365,7 +376,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
     }
     localStorage.setItem('profile_active_uid', activeUserId);
     loadProfileData(activeUserId);
-  }, [activeUserId]);
+  }, [activeUserId, refreshTrigger]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: Order['status'], extra?: { trackingNumber?: string; cancelReason?: string }) => {
     try {
