@@ -11,6 +11,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { BoardDetail } from './pages/BoardDetail';
 import { PinDetail } from './pages/PinDetail';
 import { StorePage } from './pages/StorePage';
+import { VideoFeed } from './pages/VideoFeed';
 import { CartPage } from './pages/CartPage';
 import { AuthPage } from './pages/AuthPage';
 import { BottomNavbar } from './components/BottomNavbar';
@@ -80,6 +81,7 @@ function App() {
         <Routes>
           <Route path="/" element={<HomeFeed />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/watch" element={<VideoFeed />} />
           <Route path="/create" element={<CreatePin />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/profile" element={<ProfilePage showSettingsModal={showSettingsModal} setShowSettingsModal={setShowSettingsModal} />} />

@@ -52,6 +52,8 @@ export interface Pin {
   title: string;
   description: string;
   imageUrl: string;
+  videoUrl?: string;
+  mediaType?: 'image' | 'video';
   price: number;
   itemType: 'product' | 'service';
   category: string;
@@ -226,7 +228,70 @@ export async function seedFirestoreIfNeeded() {
 }
 
 function seedLocalStorageIfNeeded() {
-  return;
+  const existingPins = JSON.parse(localStorage.getItem('pins') || '[]');
+  const hasVideos = existingPins.some((p: any) => p.mediaType === 'video' || p.videoUrl);
+
+  if (!hasVideos) {
+    const sampleVideoPins: Pin[] = [
+      {
+        id: 'vpin_1',
+        title: '🌸 DIY Handcrafted Rose Bouquet Arrangement',
+        description: 'Watch how we arrange fresh pink roses into a luxury wrapped bouquet! Order now for custom deliveries.',
+        imageUrl: 'https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=600&q=80',
+        videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-hands-making-a-flower-arrangement-41566-large.mp4',
+        mediaType: 'video',
+        price: 1299,
+        itemType: 'product',
+        category: 'Flowers',
+        sellerId: 'user_seed_1',
+        likesCount: 142,
+        commentsCount: 18,
+        savedCount: 65,
+        isSellable: true,
+        isBookable: true,
+        bookingStartingRate: 1500,
+        stockCount: 15,
+      },
+      {
+        id: 'vpin_2',
+        title: '🧶 Crocheting a Cute Tulip Flower Keychain',
+        description: 'Step-by-step crochet tulip tutorial! Handmade with 100% soft cotton yarn. Available for purchase in all colors.',
+        imageUrl: 'https://images.unsplash.com/photo-1607344645866-009c320c5ab8?auto=format&fit=crop&w=600&q=80',
+        videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-woman-crocheting-with-pink-yarn-42861-large.mp4',
+        mediaType: 'video',
+        price: 250,
+        itemType: 'product',
+        category: 'Crochet',
+        sellerId: 'user_seed_2',
+        likesCount: 289,
+        commentsCount: 34,
+        savedCount: 112,
+        isSellable: true,
+        stockCount: 25,
+      },
+      {
+        id: 'vpin_3',
+        title: '🕯️ Handcrafted Lavender Soy Wax Candle Pouring',
+        description: 'Relaxing candle pouring session with natural essential oils and organic dried flowers.',
+        imageUrl: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=600&q=80',
+        videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-pouring-wax-into-a-candle-mold-43516-large.mp4',
+        mediaType: 'video',
+        price: 480,
+        itemType: 'product',
+        category: 'Candles',
+        sellerId: 'user_seed_3',
+        likesCount: 512,
+        commentsCount: 41,
+        savedCount: 204,
+        isSellable: true,
+        stockCount: 10,
+      }
+    ];
+
+    const updatedPins = [...sampleVideoPins, ...existingPins];
+    localStorage.setItem('pins', JSON.stringify(updatedPins));
+    cache.pins = updatedPins;
+  }
 }
 
 // Auto-run localStorage seed and load cache immediately
@@ -1872,6 +1937,8 @@ export function usePins(category?: string, queryStr?: string) {
       category: newPin.category,
       sellerId: userId,
       ...(newPin.storeId ? { storeId: newPin.storeId } : {}),
+      ...(newPin.mediaType ? { mediaType: newPin.mediaType } : {}),
+      ...(newPin.videoUrl ? { videoUrl: newPin.videoUrl } : {}),
       ...(newPin.bookingSlots ? { bookingSlots: newPin.bookingSlots } : {}),
       ...(newPin.isSellable !== undefined ? { isSellable: newPin.isSellable } : {}),
       ...(newPin.isBookable !== undefined ? { isBookable: newPin.isBookable } : {}),

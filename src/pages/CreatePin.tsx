@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, UploadCloud, Loader2, CheckCircle2, Plus, User as UserIcon } from 'lucide-react';
+import { AlertCircle, UploadCloud, Loader2, CheckCircle2, Plus, User as UserIcon, Film, Image as ImageIcon } from 'lucide-react';
 import { usePins, useStores } from '../services/db';
 import { CreateStoreModal } from '../components/CreateStoreModal';
 
@@ -24,7 +24,12 @@ export const CreatePin: React.FC = () => {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  
+  // Media State
+  const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [imageUrl, setImageUrl] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+
   const [category, setCategory] = useState<string>('Flowers');
   const [customCategory, setCustomCategory] = useState('');
 
@@ -43,7 +48,7 @@ export const CreatePin: React.FC = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  const uploadToCloudinary = async (file: File): Promise<string> => {
+  const uploadToCloudinary = async (file: File, isVideo = false): Promise<string> => {
     const cloudName = 'bqsrkqc4';
     const apiKey = '283613246327742';
     const apiSecret = 'D1D2RKADMmp3ey49_rE-7bPnkiI';
@@ -62,14 +67,15 @@ export const CreatePin: React.FC = () => {
     formData.append('folder', folder);
     formData.append('signature', signature);
 
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+    const resourceType = isVideo ? 'video' : 'image';
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, {
       method: 'POST',
       body: formData,
     });
 
     if (!res.ok) {
       const errorData = await res.json();
-      throw new Error(errorData.error?.message || 'Failed to upload image to Cloudinary');
+      throw new Error(errorData.error?.message || 'Failed to upload media to Cloudinary');
     }
 
     const data = await res.json();
@@ -82,11 +88,21 @@ export const CreatePin: React.FC = () => {
     setUploading(true);
     setErrors([]);
     try {
-      const url = await uploadToCloudinary(file);
-      setImageUrl(url);
+      const isVid = file.type.startsWith('video/') || mediaType === 'video';
+      const url = await uploadToCloudinary(file, isVid);
+      if (isVid) {
+        setVideoUrl(url);
+        setMediaType('video');
+        if (!imageUrl) {
+          setImageUrl('https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=600&q=80');
+        }
+      } else {
+        setImageUrl(url);
+        setMediaType('image');
+      }
     } catch (err: any) {
       console.error(err);
-      setErrors([err.message || 'Image upload failed. Please try again.']);
+      setErrors([err.message || 'Media upload failed. Please try again.']);
     } finally {
       setUploading(false);
     }
@@ -98,7 +114,8 @@ export const CreatePin: React.FC = () => {
 
     if (!title.trim()) currentErrors.push('Title is required');
     if (!description.trim()) currentErrors.push('Description is required');
-    if (!imageUrl.trim()) currentErrors.push('Please upload a Pin image');
+    if (mediaType === 'image' && !imageUrl.trim()) currentErrors.push('Please upload a Pin image');
+    if (mediaType === 'video' && !videoUrl.trim()) currentErrors.push('Please upload a Pin video');
     if (!isSellable && !isBookable) currentErrors.push('Please enable at least one of: Sell or Book Appointment');
 
     const finalCategory = category === 'Custom' ? customCategory.trim() : category;
@@ -132,7 +149,9 @@ export const CreatePin: React.FC = () => {
     addPin({
       title,
       description,
-      imageUrl: imageUrl.trim(),
+      imageUrl: imageUrl.trim() || videoUrl.trim(),
+      videoUrl: videoUrl.trim() || undefined,
+      mediaType,
       category: finalCategory,
       isShoppable: isSellable || isBookable,
       isSellable,
@@ -148,7 +167,9 @@ export const CreatePin: React.FC = () => {
     const activeStore = stores.find(s => s.id === selectedStoreId);
     alert(activeStore ? `Pin published as ${activeStore.name}!` : 'Pin published successfully!');
     
-    if (selectedStoreId) {
+    if (mediaType === 'video') {
+      navigate('/watch');
+    } else if (selectedStoreId) {
       navigate(`/store/${selectedStoreId}`);
     } else {
       navigate('/');
@@ -259,66 +280,156 @@ export const CreatePin: React.FC = () => {
             )}
           </div>
 
-          {/* Image Upload */}
-          <div className="form-group">
-            <label style={{ fontWeight: '600', marginBottom: '8px', display: 'block' }}>Pin Image</label>
-            {!imageUrl ? (
-              <label
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '10px',
-                  border: '2px dashed var(--border-color)',
-                  borderRadius: '16px',
-                  padding: '32px 20px',
-                  cursor: uploading ? 'not-allowed' : 'pointer',
-                  backgroundColor: 'var(--bg-secondary)',
-                  transition: 'border-color 0.2s',
-                }}
-                htmlFor="pin-image-upload"
+          {/* Media Type Format Selector */}
+          <div style={{ backgroundColor: 'var(--bg-secondary)', padding: '12px 16px', borderRadius: '14px', border: '1px solid var(--border-color)' }}>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '8px' }}>
+              Media Format
+            </label>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                className={mediaType === 'image' ? 'primary' : 'secondary'}
+                style={{ flex: 1, padding: '10px', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                onClick={() => setMediaType('image')}
               >
-                {uploading ? (
-                  <>
-                    <Loader2 size={28} style={{ animation: 'spin 1s linear infinite', color: 'var(--pinterest-red)' }} />
-                    <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Uploading to Cloudinary...</span>
-                  </>
-                ) : (
-                  <>
-                    <UploadCloud size={28} style={{ color: 'var(--text-tertiary)' }} />
-                    <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-primary)' }}>Click to upload image</span>
-                    <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>JPG, PNG, WEBP supported</span>
-                  </>
-                )}
-                <input
-                  id="pin-image-upload"
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={handleFileChange}
-                  disabled={uploading}
-                />
-              </label>
-            ) : (
-              <div style={{ position: 'relative' }}>
-                <img
-                  src={imageUrl}
-                  alt="Pin preview"
-                  style={{ width: '100%', borderRadius: '12px', objectFit: 'cover', maxHeight: '300px' }}
-                />
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                  <CheckCircle2 size={14} color="#40c057" />
-                  Image uploaded successfully
-                  <button
-                    type="button"
-                    style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--pinterest-red)', cursor: 'pointer', fontSize: '12px' }}
-                    onClick={() => setImageUrl('')}
-                  >
-                    Change
-                  </button>
+                <ImageIcon size={16} />
+                Photo Pin
+              </button>
+              <button
+                type="button"
+                className={mediaType === 'video' ? 'primary' : 'secondary'}
+                style={{ flex: 1, padding: '10px', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                onClick={() => setMediaType('video')}
+              >
+                <Film size={16} />
+                Video Pin (Reel)
+              </button>
+            </div>
+          </div>
+
+          {/* Media Upload */}
+          <div className="form-group">
+            <label style={{ fontWeight: '600', marginBottom: '8px', display: 'block' }}>
+              {mediaType === 'video' ? 'Video File (MP4, WEBM, MOV)' : 'Pin Image'}
+            </label>
+            {mediaType === 'image' ? (
+              !imageUrl ? (
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '10px',
+                    border: '2px dashed var(--border-color)',
+                    borderRadius: '16px',
+                    padding: '32px 20px',
+                    cursor: uploading ? 'not-allowed' : 'pointer',
+                    backgroundColor: 'var(--bg-secondary)',
+                    transition: 'border-color 0.2s',
+                  }}
+                  htmlFor="pin-media-upload"
+                >
+                  {uploading ? (
+                    <>
+                      <Loader2 size={28} style={{ animation: 'spin 1s linear infinite', color: 'var(--pinterest-red)' }} />
+                      <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Uploading image to Cloudinary...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud size={28} style={{ color: 'var(--text-tertiary)' }} />
+                      <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-primary)' }}>Click to upload image</span>
+                      <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>JPG, PNG, WEBP supported</span>
+                    </>
+                  )}
+                  <input
+                    id="pin-media-upload"
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleFileChange}
+                    disabled={uploading}
+                  />
+                </label>
+              ) : (
+                <div style={{ position: 'relative' }}>
+                  <img
+                    src={imageUrl}
+                    alt="Pin preview"
+                    style={{ width: '100%', borderRadius: '12px', objectFit: 'cover', maxHeight: '300px' }}
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    <CheckCircle2 size={14} color="#40c057" />
+                    Image uploaded successfully
+                    <button
+                      type="button"
+                      style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--pinterest-red)', cursor: 'pointer', fontSize: '12px' }}
+                      onClick={() => setImageUrl('')}
+                    >
+                      Change
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )
+            ) : (
+              !videoUrl ? (
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '10px',
+                    border: '2px dashed var(--border-color)',
+                    borderRadius: '16px',
+                    padding: '32px 20px',
+                    cursor: uploading ? 'not-allowed' : 'pointer',
+                    backgroundColor: 'var(--bg-secondary)',
+                    transition: 'border-color 0.2s',
+                  }}
+                  htmlFor="pin-video-upload"
+                >
+                  {uploading ? (
+                    <>
+                      <Loader2 size={28} style={{ animation: 'spin 1s linear infinite', color: 'var(--pinterest-red)' }} />
+                      <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Uploading video to Cloudinary...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Film size={28} style={{ color: 'var(--pinterest-red)' }} />
+                      <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-primary)' }}>Click to upload video</span>
+                      <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>MP4, WEBM, MOV supported (vertical 9:16 recommended)</span>
+                    </>
+                  )}
+                  <input
+                    id="pin-video-upload"
+                    type="file"
+                    accept="video/*"
+                    style={{ display: 'none' }}
+                    onChange={handleFileChange}
+                    disabled={uploading}
+                  />
+                </label>
+              ) : (
+                <div style={{ position: 'relative' }}>
+                  <video
+                    src={videoUrl}
+                    controls
+                    style={{ width: '100%', borderRadius: '12px', maxHeight: '350px', backgroundColor: '#000' }}
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    <CheckCircle2 size={14} color="#40c057" />
+                    Video uploaded successfully
+                    <button
+                      type="button"
+                      style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--pinterest-red)', cursor: 'pointer', fontSize: '12px' }}
+                      onClick={() => setVideoUrl('')}
+                    >
+                      Change Video
+                    </button>
+                  </div>
+                </div>
+              )
             )}
           </div>
 

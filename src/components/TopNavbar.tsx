@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { Bell, User, ShoppingCart, Search, Plus } from 'lucide-react';
+import { Bell, User, ShoppingCart, Search, Plus, Film } from 'lucide-react';
 import { useNotifications, useCart } from '../services/db';
 
 export const TopNavbar: React.FC = () => {
@@ -27,6 +27,11 @@ export const TopNavbar: React.FC = () => {
           
           <NavLink to="/" className={({ isActive }) => `top-nav-btn ${isActive ? 'active' : ''}`}>
             Home
+          </NavLink>
+
+          <NavLink to="/watch" className={({ isActive }) => `top-nav-btn ${isActive ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <Film size={15} />
+            Watch
           </NavLink>
           
           <NavLink to="/create" className={({ isActive }) => `top-nav-btn ${isActive ? 'active' : ''}`}>

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Search, Plus, Bell, User, ShoppingCart } from 'lucide-react';
+import { Home, Search, Plus, Bell, User, ShoppingCart, Film } from 'lucide-react';
 import { useNotifications, useCart } from '../services/db';
 
 export const BottomNavbar: React.FC = () => {
@@ -24,6 +24,14 @@ export const BottomNavbar: React.FC = () => {
         title="Search & Explore"
       >
         <Search size={24} />
+      </NavLink>
+
+      <NavLink
+        to="/watch"
+        className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+        title="Watch Videos"
+      >
+        <Film size={24} />
       </NavLink>
 
       <NavLink
