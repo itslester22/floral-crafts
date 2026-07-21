@@ -17,7 +17,8 @@ import {
   getFollowing,
   updateUserProfile,
   getLikedPins,
-  useStores
+  useStores,
+  updateStore
 } from '../services/db';
 import type { User as DBUser, Order, Review } from '../services/db';
 import { MasonryGrid } from '../components/MasonryGrid';
@@ -101,6 +102,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
   const [editUsername, setEditUsername] = useState('');
   const [editBio, setEditBio] = useState('');
   const [editStoreName, setEditStoreName] = useState('');
+  const [editGcashNumber, setEditGcashNumber] = useState('');
+  const [editGcashQrUrl, setEditGcashQrUrl] = useState('');
+  const [uploadingGcashQr, setUploadingGcashQr] = useState(false);
   const [editTheme, setEditTheme] = useState<'light' | 'dark'>('light');
   const [editSafeArea, setEditSafeArea] = useState<'default' | 'compact' | 'extra'>('default');
   const [savingSettings, setSavingSettings] = useState(false);
@@ -111,6 +115,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
       setEditUsername(user.username || '');
       setEditBio(user.bio || '');
       setEditStoreName(user.storeName || '');
+      // Load GCash from first store
+      if (stores.length > 0) {
+        setEditGcashNumber(stores[0].gcashNumber || '');
+        setEditGcashQrUrl(stores[0].gcashQrUrl || '');
+      }
       const savedTheme = (localStorage.getItem('theme') as 'light' | 'dark') || 
         (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       setEditTheme(savedTheme);
@@ -138,6 +147,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
       };
 
       await updateUserProfile(activeUserId, updates);
+
+      // Save GCash info to store if seller has a store
+      if (user?.isSeller && stores.length > 0) {
+        try {
+          await updateStore(stores[0].id, {
+            gcashNumber: editGcashNumber.trim(),
+            gcashQrUrl: editGcashQrUrl.trim(),
+          });
+        } catch (err) {
+          console.error('Failed to save GCash info:', err);
+        }
+      }
 
       setUser({
         ...user,
@@ -508,7 +529,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
               }}
             >
               <User size={16} />
-              👤 Profile
+              Profile
             </button>
 
             {/* Store Button */}
@@ -526,7 +547,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
               }}
             >
               <StoreIcon size={16} />
-              🏪 Store
+              Store
             </button>
             
             <button
@@ -1047,6 +1068,76 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                     placeholder="e.g. Lily's Blooms"
                     value={editStoreName}
                     onChange={(e) => setEditStoreName(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {/* GCash Number */}
+              {user?.isSeller && stores.length > 0 && (
+                <div className="form-group">
+                  <label htmlFor="settings-gcash">GCash Number</label>
+                  <input
+                    type="text"
+                    id="settings-gcash"
+                    className="form-input"
+                    placeholder="e.g. 09171234567"
+                    value={editGcashNumber}
+                    onChange={(e) => setEditGcashNumber(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {/* GCash QR Code */}
+              {user?.isSeller && stores.length > 0 && (
+                <div className="form-group">
+                  <label>GCash QR Code</label>
+                  {editGcashQrUrl && (
+                    <div style={{ marginBottom: '8px' }}>
+                      <img
+                        src={editGcashQrUrl}
+                        alt="GCash QR"
+                        style={{ width: '120px', height: '120px', objectFit: 'contain', borderRadius: '12px', border: '1px solid var(--border-color)' }}
+                      />
+                    </div>
+                  )}
+                  <label
+                    htmlFor="settings-gcash-qr"
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: '6px',
+                      padding: '8px 16px', borderRadius: '12px',
+                      border: '1px dashed var(--border-color)',
+                      backgroundColor: 'var(--bg-secondary)',
+                      color: 'var(--text-secondary)',
+                      fontSize: '13px', cursor: 'pointer',
+                      transition: 'all 0.2s',
+                    }}
+                  >
+                    {uploadingGcashQr ? (
+                      <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Uploading...</>
+                    ) : (
+                      <><Camera size={14} /> {editGcashQrUrl ? 'Change QR Code' : 'Upload QR Code'}</>
+                    )}
+                  </label>
+                  <input
+                    id="settings-gcash-qr"
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingGcashQr(true);
+                      try {
+                        const url = await uploadToCloudinary(file);
+                        setEditGcashQrUrl(url);
+                      } catch (err) {
+                        console.error(err);
+                        alert('QR upload failed.');
+                      } finally {
+                        setUploadingGcashQr(false);
+                      }
+                    }}
+                    disabled={uploadingGcashQr}
                   />
                 </div>
               )}
