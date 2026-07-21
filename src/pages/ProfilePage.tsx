@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, ShoppingBag, Package, Star, LogOut, Camera, Loader2, Store as StoreIcon, Plus, ExternalLink } from 'lucide-react';
+import { Settings, ShoppingBag, Package, Star, LogOut, Camera, Loader2, Store as StoreIcon, User } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -19,7 +19,7 @@ import {
   getLikedPins,
   useStores
 } from '../services/db';
-import type { User as DBUser, Order, Review, Store } from '../services/db';
+import type { User as DBUser, Order, Review } from '../services/db';
 import { MasonryGrid } from '../components/MasonryGrid';
 import { ProfileHeaderSkeleton, OrderItemSkeleton, MasonrySkeletonLoader } from '../components/Skeleton';
 import { CreateStoreModal } from '../components/CreateStoreModal';
@@ -494,67 +494,39 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
             </p>
           )}
 
-          {/* Store / Profile View Switcher */}
-          {stores.length > 0 && (
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', width: '100%', maxWidth: '400px', margin: '0 auto 16px' }}>
-              <button
-                type="button"
-                style={{
-                  flex: 1,
-                  padding: '10px',
-                  fontSize: '13px',
-                  fontWeight: 'bold',
-                  borderRadius: '12px',
-                  border: profileView === 'profile' ? '2px solid var(--pinterest-red)' : '1px solid var(--border-color)',
-                  backgroundColor: profileView === 'profile' ? 'rgba(230, 0, 35, 0.08)' : 'var(--bg-secondary)',
-                  color: profileView === 'profile' ? 'var(--pinterest-red)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}
-                onClick={() => setProfileView('profile')}
-              >
-                👤 Profile
-              </button>
-              <button
-                type="button"
-                style={{
-                  flex: 1,
-                  padding: '10px',
-                  fontSize: '13px',
-                  fontWeight: 'bold',
-                  borderRadius: '12px',
-                  border: profileView === 'store' ? '2px solid var(--pinterest-red)' : '1px solid var(--border-color)',
-                  backgroundColor: profileView === 'store' ? 'rgba(230, 0, 35, 0.08)' : 'var(--bg-secondary)',
-                  color: profileView === 'store' ? 'var(--pinterest-red)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}
-                onClick={() => {
-                  setProfileView('store');
-                  if (!selectedStoreId && stores.length > 0) {
-                    setSelectedStoreId(stores[0].id);
-                  }
-                }}
-              >
-                🏪 Store ({stores.length})
-              </button>
-            </div>
-          )}
-
           {/* Action buttons */}
           <div className="profile-actions" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            {/* Orders Management button */}
+            {/* Profile Button */}
             <button
               type="button"
-              className={`secondary ${activeTab === 'orders' ? 'active' : ''}`}
+              className={`secondary ${profileView === 'profile' ? 'active' : ''}`}
               style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '24px' }}
               onClick={() => {
-                setActiveTab(activeTab === 'orders' ? 'saved' : 'orders');
+                setProfileView('profile');
+                setActiveTab('saved');
                 setShowSellerDashboard(false);
               }}
             >
-              <ShoppingBag size={16} />
-              {activeTab === 'orders' ? 'Back to Pins' : '📦 Orders'}
+              <User size={16} />
+              👤 Profile
+            </button>
+
+            {/* Store Button */}
+            <button
+              type="button"
+              className={`secondary ${profileView === 'store' ? 'active' : ''}`}
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '24px' }}
+              onClick={() => {
+                setProfileView('store');
+                setActiveTab('created');
+                setShowSellerDashboard(false);
+                if (!selectedStoreId && stores.length > 0) {
+                  setSelectedStoreId(stores[0].id);
+                }
+              }}
+            >
+              <StoreIcon size={16} />
+              🏪 Store
             </button>
             
             <button
@@ -750,16 +722,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                 >
                   ❤️ Liked
                 </button>
-                <button
-                  type="button"
-                  className={`profile-tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
-                  onClick={() => {
-                    setActiveTab('orders');
-                    setShowSellerDashboard(false);
-                  }}
-                >
-                  📦 Orders
-                </button>
               </>
             ) : (
               <>
@@ -785,16 +747,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                 </button>
               </>
             )}
-            <button
-              type="button"
-              className={`profile-tab-btn ${activeTab === 'stores' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('stores');
-                setShowSellerDashboard(false);
-              }}
-            >
-              🏪 Stores
-            </button>
           </div>
 
           {/* Tab Content */}
@@ -849,101 +801,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                 <MasonryGrid pins={likedPinsList} />
               )}
             </div>
-          ) : (
-            /* Stores Tab Content */
-            <div className="animate-fade-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>
-                  Your Stores ({stores.length})
-                </span>
-                <button
-                  type="button"
-                  className="primary"
-                  style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}
-                  onClick={() => setShowCreateStoreModal(true)}
-                >
-                  <Plus size={16} />
-                  Create a Store
-                </button>
-              </div>
-
-              {stores.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '40px 20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '16px' }}>
-                  <StoreIcon size={40} style={{ color: 'var(--text-tertiary)', marginBottom: '8px' }} />
-                  <h3 style={{ margin: '0 0 4px', fontSize: '16px' }}>No Stores Created Yet</h3>
-                  <p style={{ fontSize: '13px', color: 'var(--text-tertiary)', margin: '0 0 16px' }}>
-                    Create a store profile to publish Pins under a brand name!
-                  </p>
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => setShowCreateStoreModal(true)}
-                  >
-                    + Create Your Store
-                  </button>
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
-                  {stores.map((st: Store) => (
-                    <div
-                      key={st.id}
-                      style={{
-                        border: '1px solid var(--border-color)',
-                        borderRadius: '16px',
-                        padding: '16px',
-                        backgroundColor: 'var(--bg-primary)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-                          <img
-                            src={st.logoUrl}
-                            alt={st.name}
-                            style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover' }}
-                          />
-                          <div>
-                            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 'bold' }}>{st.name}</h4>
-                            <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>@{st.username}</span>
-                          </div>
-                        </div>
-                        <span style={{ fontSize: '11px', padding: '2px 8px', backgroundColor: '#e7f5ff', color: '#1971c2', borderRadius: '10px', fontWeight: 'bold', display: 'inline-block', marginBottom: '8px' }}>
-                          {st.category}
-                        </span>
-                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 12px' }}>
-                          {st.description}
-                        </p>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
-                        <button
-                          type="button"
-                          className="secondary"
-                          style={{ flex: 1, padding: '8px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
-                          onClick={() => navigate(`/store/${st.id}`)}
-                        >
-                          <ExternalLink size={14} />
-                          View Store
-                        </button>
-                        <button
-                          type="button"
-                          className="primary"
-                          style={{ flex: 1, padding: '8px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
-                          onClick={() => navigate(`/create?storeId=${st.id}`)}
-                        >
-                          <Plus size={14} />
-                          Post as Store
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          ) : null}
         </div>
       )}
 
