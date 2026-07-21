@@ -23,11 +23,16 @@ export const PinDetail: React.FC = () => {
   const [buyerNotes, setBuyerNotes] = useState('');
   const [bookingNotes, setBookingNotes] = useState('');
   const [bookingRequested, setBookingRequested] = useState(false);
-  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingLoading] = useState(false);
 
   // Comment Form state
   const [commentText, setCommentText] = useState('');
   const [rating, setRating] = useState<number>(5);
+
+  // Order confirmation modal state
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmType, setConfirmType] = useState<'buy' | 'book'>('buy');
+  const [confirming, setConfirming] = useState(false);
 
   const currentUserId = localStorage.getItem('profile_active_uid') || '';
 
@@ -65,32 +70,14 @@ export const PinDetail: React.FC = () => {
     navigate('/inbox');
   };
 
-  // Book appointment — sends notification + opens chat, no cart
+  // Book appointment — opens confirmation modal
   const handleBookAppointment = async () => {
     if (!currentUserId) {
       alert('Please log in to book an appointment!');
       return;
     }
     if (isOwnPin) return;
-    setBookingLoading(true);
-    try {
-      await sendBookingRequest(
-        currentUserId,
-        pin.creator.id,
-        pin.title,
-        pin.id,
-        pin.imageUrl,
-        pin.price,
-        selectedSlot || undefined,
-        bookingNotes || undefined
-      );
-      setBookingRequested(true);
-    } catch (e) {
-      console.error(e);
-      alert('Failed to send booking request. Please try again.');
-    } finally {
-      setBookingLoading(false);
-    }
+    openBookingConfirm();
   };
 
   // Buy Now — add to cart and go to cart
@@ -108,9 +95,18 @@ export const PinDetail: React.FC = () => {
     alert(`"${pin.title}" added to cart!`);
   };
 
+  // Show confirmation modal for buy
   const handleBuyNow = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pin.isSellable) return;
+    setConfirmType('buy');
+    setShowConfirmModal(true);
+  };
+
+  // Actually place the buy order after confirmation
+  const confirmBuyNow = async () => {
+    if (!pin) return;
+    setConfirming(true);
     addToCart({
       pinId: pin.id,
       title: pin.title,
@@ -120,7 +116,42 @@ export const PinDetail: React.FC = () => {
       sellerId: pin.creator.id || pin.sellerId,
       itemType: 'product',
     });
+    // Small delay for UX feel
+    await new Promise(r => setTimeout(r, 500));
+    setConfirming(false);
+    setShowConfirmModal(false);
     navigate('/cart');
+  };
+
+  // Show confirmation modal for booking
+  const openBookingConfirm = () => {
+    if (!pin?.isBookable) return;
+    setConfirmType('book');
+    setShowConfirmModal(true);
+  };
+
+  // Actually place booking after confirmation
+  const confirmBooking = async () => {
+    if (!pin) return;
+    setConfirming(true);
+    try {
+      await sendBookingRequest(
+        currentUserId,
+        pin.creator.id,
+        pin.title,
+        pin.id,
+        pin.imageUrl,
+        pin.price,
+        selectedSlot || undefined,
+        bookingNotes || undefined
+      );
+      setBookingRequested(true);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to send booking request. Please try again.');
+    }
+    setConfirming(false);
+    setShowConfirmModal(false);
   };
 
   const handleAddComment = (e: React.FormEvent) => {
@@ -615,6 +646,138 @@ export const PinDetail: React.FC = () => {
                 )}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ─── ORDER CONFIRMATION MODAL ─── */}
+      {showConfirmModal && pin && (
+        <div className="save-sheet-backdrop" onClick={() => !confirming && setShowConfirmModal(false)}>
+          <div
+            className="save-sheet-content"
+            style={{ maxWidth: '360px', maxHeight: '80vh', padding: '24px', borderRadius: '20px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+              <div style={{ fontSize: '48px', marginBottom: '12px' }}>
+                {confirmType === 'buy' ? '🛒' : '📅'}
+              </div>
+              <h3 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 'bold', color: 'var(--text-primary)' }}>
+                {confirmType === 'buy' ? 'Confirm Your Order' : 'Confirm Booking Request'}
+              </h3>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                {confirmType === 'buy'
+                  ? 'Please review your order details below before proceeding to checkout.'
+                  : 'Please review your booking request below. The seller will confirm availability via chat.'}
+              </p>
+            </div>
+
+            {/* Order Summary Card */}
+            <div style={{
+              backgroundColor: 'var(--bg-primary)',
+              borderRadius: '12px',
+              padding: '14px',
+              marginBottom: '20px',
+              border: '1px solid var(--border-color)'
+            }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <img
+                  src={pin.imageUrl}
+                  alt={pin.title}
+                  style={{ width: '56px', height: '56px', borderRadius: '10px', objectFit: 'cover' }}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 'bold', fontSize: '14px', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {pin.title}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                    by {pin.creator.name || pin.storeName}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ borderTop: '1px solid var(--border-color)', marginTop: '12px', paddingTop: '12px' }}>
+                {confirmType === 'buy' ? (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+                      <span>Unit Price</span>
+                      <span>₱{pin.price.toFixed(2)}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+                      <span>Quantity</span>
+                      <span>{quantity}</span>
+                    </div>
+                    {buyerNotes && (
+                      <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginBottom: '6px' }}>
+                        Note: "{buyerNotes}"
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '16px', color: 'var(--text-primary)', borderTop: '1px solid var(--border-color)', paddingTop: '8px', marginTop: '4px' }}>
+                      <span>Total</span>
+                      <span style={{ color: 'var(--pinterest-red)' }}>₱{(pin.price * quantity).toFixed(2)}</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {selectedSlot && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+                        <span>Preferred Date/Time</span>
+                        <span>{selectedSlot}</span>
+                      </div>
+                    )}
+                    {bookingNotes && (
+                      <div style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>
+                        Note: "{bookingNotes}"
+                      </div>
+                    )}
+                    {!selectedSlot && !bookingNotes && (
+                      <div style={{ fontSize: '13px', color: 'var(--text-tertiary)', textAlign: 'center' }}>
+                        No additional details provided.
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                className="secondary"
+                disabled={confirming}
+                onClick={() => setShowConfirmModal(false)}
+                style={{ flex: 1, padding: '12px', borderRadius: '24px', fontWeight: 'bold', fontSize: '14px' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={confirming}
+                onClick={confirmType === 'buy' ? confirmBuyNow : confirmBooking}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  borderRadius: '24px',
+                  fontWeight: 'bold',
+                  fontSize: '14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px'
+                }}
+              >
+                {confirming ? (
+                  <>
+                    <span className="spinner" style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }} />
+                    Processing...
+                  </>
+                ) : (
+                  confirmType === 'buy' ? `Pay ₱${(pin.price * quantity).toFixed(2)}` : 'Send Request'
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

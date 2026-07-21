@@ -7,14 +7,12 @@
   padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); /* Avoid overlapping bottom nav bar */
   position: relative;
   overflow-x: hidden;
-  max-width: 100vw;
 }
 
 .page-content {
   flex: 1;
   padding: 16px;
   overflow-x: hidden;
-  max-width: 100%;
   animation: fadeIn 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
@@ -110,6 +108,7 @@
 
 .masonry-col {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -125,6 +124,14 @@
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+/* Links inside pin cards must be block-level so they don't grow past column width */
+.pin-card > a {
+  display: block;
+  width: 100%;
+  min-width: 0;
 }
 
 .pin-card:hover {
@@ -138,7 +145,7 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   background-color: var(--bg-secondary);
-  max-width: 100%;
+  min-width: 0;
 }
 
 .pin-image {
@@ -244,6 +251,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .pin-title-line {
@@ -261,6 +269,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 2px;
+  min-width: 0;
 }
 
 .pin-creator-avatar {
@@ -887,7 +896,6 @@
   min-height: 100vh;
   position: relative;
   overflow-x: hidden;
-  max-width: 100vw;
   padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); /* Bottom padding for mobile navbar */
 }
 
