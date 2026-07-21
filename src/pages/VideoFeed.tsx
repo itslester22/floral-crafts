@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Volume2, VolumeX, Music, Plus, Play, ArrowLeft, Image as ImageIcon } from 'lucide-react';
+import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Music, Plus, Play, Image as ImageIcon } from 'lucide-react';
 import { usePins, useBoards, useCart, isPinLiked, likePin, unlikePin, getCommentsByPinId, addCommentToPin } from '../services/db';
 
 export const VideoFeed: React.FC = () => {
@@ -12,7 +12,7 @@ export const VideoFeed: React.FC = () => {
   // All pins included in vertical scrolling feed (videos + photos)
   const feedPins = pins;
 
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
 
   // Bottom sheets
@@ -198,43 +198,6 @@ export const VideoFeed: React.FC = () => {
         scrollbarWidth: 'none',
       }}
     >
-      {/* Top Header overlay */}
-      <div
-        style={{
-          position: 'fixed',
-          top: '60px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '100%',
-          maxWidth: '500px',
-          padding: '12px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          zIndex: 10,
-          background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), transparent)',
-          color: '#fff',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button type="button" style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer' }} onClick={() => navigate(-1)}>
-            <ArrowLeft size={22} />
-          </button>
-          <span style={{ fontSize: '16px', fontWeight: 'bold', letterSpacing: '0.02em' }}>
-            🎥 Watch &amp; Photos
-          </span>
-        </div>
-
-        <button
-          type="button"
-          style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', borderRadius: '50%', padding: '8px', cursor: 'pointer', display: 'flex' }}
-          onClick={() => setIsMuted(!isMuted)}
-          title={isMuted ? 'Unmute' : 'Mute'}
-        >
-          {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-        </button>
-      </div>
-
       {/* Vertical Feed items (Videos + Photos) */}
       {feedPins.map((pin) => {
         const isVideo = pin.mediaType === 'video' || pin.videoUrl;

@@ -894,6 +894,64 @@ export async function isPinLiked(userId: string, pinId: string): Promise<boolean
   return cache.likes.some(l => l.userId === userId && l.pinId === pinId);
 }
 
+export async function getLikedPins(userId: string): Promise<any[]> {
+  let likedPinIds: string[] = [];
+
+  if (db) {
+    try {
+      await seedFirestoreIfNeeded();
+      const q = query(collection(db, 'likes'), where('userId', '==', userId));
+      const snap = await getDocs(q);
+      likedPinIds = snap.docs.map(doc => (doc.data() as Like).pinId);
+    } catch (e) {
+      console.warn("Firestore getLikedPins failed, falling back to localStorage", e);
+    }
+  }
+
+  if (likedPinIds.length === 0) {
+    loadLocal();
+    likedPinIds = cache.likes.filter(l => l.userId === userId).map(l => l.pinId);
+  }
+
+  if (likedPinIds.length === 0) return [];
+
+  const allPins = await getPins();
+  const allUsers = await getUsers();
+  const allStores = await getStores();
+  const userMap = new Map(allUsers.map(u => [u.id, u]));
+  const storeMap = new Map(allStores.map(s => [s.id, s]));
+
+  return allPins
+    .filter(p => likedPinIds.includes(p.id))
+    .map(p => {
+      const creator = userMap.get(p.sellerId);
+      let cName = creator ? creator.name : 'Unknown Creator';
+      let cAvatar = creator ? creator.avatar : `https://api.dicebear.com/7.x/bottts/svg?seed=${p.sellerId}`;
+      let cUser = creator ? creator.username : 'creator';
+      let isStorePost = false;
+
+      if (p.storeId && storeMap.has(p.storeId)) {
+        const store = storeMap.get(p.storeId)!;
+        cName = store.name;
+        cAvatar = store.logoUrl;
+        cUser = store.username;
+        isStorePost = true;
+      }
+
+      const isSellable = (p as any).isSellable !== undefined ? (p as any).isSellable : p.itemType === 'product';
+      const isBookable = (p as any).isBookable !== undefined ? (p as any).isBookable : p.itemType === 'service';
+      return {
+        ...p,
+        likes: p.likesCount,
+        isShoppable: isSellable || isBookable,
+        isSellable,
+        isBookable,
+        creator: { id: p.sellerId, name: cName, avatar: cAvatar, username: cUser, isStore: isStorePost, storeId: p.storeId },
+        bookingSlots: p.bookingSlots && p.bookingSlots.length > 0 ? p.bookingSlots : undefined
+      };
+    });
+}
+
 export async function getCommentsByPinId(pinId: string): Promise<Comment[]> {
   if (db) {
     try {
