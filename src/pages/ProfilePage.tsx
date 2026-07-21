@@ -749,6 +749,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                 >
                   ❤️ Liked
                 </button>
+                <button
+                  type="button"
+                  className={`profile-tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('orders');
+                    setShowSellerDashboard(false);
+                  }}
+                >
+                  📦 Purchases
+                </button>
               </>
             ) : (
               <>
