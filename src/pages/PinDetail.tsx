@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Heart, MessageSquare, Star, ShoppingCart, Calendar, CheckCircle2, Pencil } from 'lucide-react';
-import { usePin, useBoards, useCart, useFollow, sendMessage, sendBookingRequest, updatePin } from '../services/db';
+import { ArrowLeft, Heart, MessageSquare, Star, ShoppingCart, Calendar, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
+import { usePin, useBoards, useCart, useFollow, sendMessage, sendBookingRequest, updatePin, deletePin } from '../services/db';
 import { PinDetailSkeleton } from '../components/Skeleton';
 
 export const PinDetail: React.FC = () => {
@@ -17,10 +17,13 @@ export const PinDetail: React.FC = () => {
   const [newBoardName, setNewBoardName] = useState('');
   const [showNewBoardForm, setShowNewBoardForm] = useState(false);
   const [showEditListing, setShowEditListing] = useState(false);
+  const [showDeleteListing, setShowDeleteListing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editError, setEditError] = useState('');
   const [savingListing, setSavingListing] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deletingListing, setDeletingListing] = useState(false);
 
   // Booking & Purchase state
   const [selectedSlot, setSelectedSlot] = useState('');
@@ -86,6 +89,20 @@ export const PinDetail: React.FC = () => {
       setEditError('Could not save the listing. Please try again.');
     } finally {
       setSavingListing(false);
+    }
+  };
+
+  const handleDeleteListing = async () => {
+    setDeletingListing(true);
+    setDeleteError('');
+    try {
+      await deletePin(pin.id);
+      navigate('/', { replace: true });
+    } catch (error) {
+      console.error(error);
+      setDeleteError('Could not delete the listing. Please try again.');
+    } finally {
+      setDeletingListing(false);
     }
   };
 
@@ -210,15 +227,27 @@ export const PinDetail: React.FC = () => {
         </button>
         <div style={{ display: 'flex', gap: '8px' }}>
           {isOwnPin && (
-            <button
-              type="button"
-              className="secondary"
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', fontSize: '12px' }}
-              onClick={openEditListing}
-            >
-              <Pencil size={14} />
-              Edit listing
-            </button>
+            <>
+              <button
+                type="button"
+                className="secondary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', fontSize: '12px' }}
+                onClick={openEditListing}
+              >
+                <Pencil size={14} />
+                Edit listing
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                aria-label="Delete listing"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', fontSize: '12px', color: 'var(--pinterest-red)' }}
+                onClick={() => { setDeleteError(''); setShowDeleteListing(true); }}
+              >
+                <Trash2 size={14} />
+                Delete listing
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -276,6 +305,41 @@ export const PinDetail: React.FC = () => {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {showDeleteListing && isOwnPin && (
+        <div className="save-sheet-backdrop" onClick={() => !deletingListing && setShowDeleteListing(false)}>
+          <div
+            className="save-sheet-content"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-listing-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '420px', padding: '24px', borderRadius: '20px' }}
+          >
+            <h2 id="delete-listing-title" style={{ margin: '0 0 8px', fontSize: '20px', color: 'var(--text-primary)' }}>
+              Delete this listing?
+            </h2>
+            <p style={{ margin: '0 0 18px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+              “{pin.title}” will be removed from your listings. This can’t be undone.
+            </p>
+            {deleteError && <div className="auth-error" role="alert">{deleteError}</div>}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+              <button type="button" className="secondary" disabled={deletingListing} onClick={() => setShowDeleteListing(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={deletingListing}
+                onClick={handleDeleteListing}
+                style={{ backgroundColor: 'var(--pinterest-red)' }}
+              >
+                {deletingListing ? 'Deleting…' : 'Delete listing'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
