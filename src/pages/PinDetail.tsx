@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Heart, MessageSquare, Star, ShoppingCart, Calendar, CheckCircle2 } from 'lucide-react';
-import { usePin, useBoards, useCart, useFollow, sendMessage, sendBookingRequest } from '../services/db';
+import { ArrowLeft, Heart, MessageSquare, Star, ShoppingCart, Calendar, CheckCircle2, Pencil } from 'lucide-react';
+import { usePin, useBoards, useCart, useFollow, sendMessage, sendBookingRequest, updatePin } from '../services/db';
 import { PinDetailSkeleton } from '../components/Skeleton';
 
 export const PinDetail: React.FC = () => {
   const { pinId } = useParams<{ pinId: string }>();
   const navigate = useNavigate();
-  const { pin, addComment, toggleLike } = usePin(pinId || '');
+  const { pin, addComment, toggleLike, refreshPin } = usePin(pinId || '');
   const { boards, createBoard, savePinToBoard } = useBoards();
   const { addToCart } = useCart();
   const { following, toggleFollow } = useFollow(pin?.creator?.id || '');
@@ -16,6 +16,11 @@ export const PinDetail: React.FC = () => {
   const [showSaveSheet, setShowSaveSheet] = useState(false);
   const [newBoardName, setNewBoardName] = useState('');
   const [showNewBoardForm, setShowNewBoardForm] = useState(false);
+  const [showEditListing, setShowEditListing] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editError, setEditError] = useState('');
+  const [savingListing, setSavingListing] = useState(false);
 
   // Booking & Purchase state
   const [selectedSlot, setSelectedSlot] = useState('');
@@ -53,6 +58,35 @@ export const PinDetail: React.FC = () => {
 
   const handleLike = () => {
     toggleLike();
+  };
+
+  const openEditListing = () => {
+    setEditTitle(pin.title);
+    setEditDescription(pin.description);
+    setEditError('');
+    setShowEditListing(true);
+  };
+
+  const handleSaveListing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = editTitle.trim();
+    const description = editDescription.trim();
+    if (!title) {
+      setEditError('Add a title that describes the photo.');
+      return;
+    }
+    setSavingListing(true);
+    setEditError('');
+    try {
+      await updatePin(pin.id, { title, description });
+      await refreshPin();
+      setShowEditListing(false);
+    } catch (error) {
+      console.error(error);
+      setEditError('Could not save the listing. Please try again.');
+    } finally {
+      setSavingListing(false);
+    }
   };
 
   const handleChatCreator = async () => {
@@ -175,6 +209,17 @@ export const PinDetail: React.FC = () => {
           <ArrowLeft size={20} />
         </button>
         <div style={{ display: 'flex', gap: '8px' }}>
+          {isOwnPin && (
+            <button
+              type="button"
+              className="secondary"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', fontSize: '12px' }}
+              onClick={openEditListing}
+            >
+              <Pencil size={14} />
+              Edit listing
+            </button>
+          )}
           <button
             type="button"
             className="secondary"
@@ -185,6 +230,54 @@ export const PinDetail: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {showEditListing && (
+        <div className="save-sheet-backdrop" onClick={() => !savingListing && setShowEditListing(false)}>
+          <form
+            className="save-sheet-content"
+            aria-label="Edit listing details"
+            onSubmit={handleSaveListing}
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '440px', padding: '24px', borderRadius: '20px' }}
+          >
+            <h2 style={{ margin: '0 0 6px', fontSize: '20px', color: 'var(--text-primary)' }}>Edit listing</h2>
+            <p style={{ margin: '0 0 18px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+              Match the title and description to the photo buyers see.
+            </p>
+            {editError && <div className="auth-error" role="alert">{editError}</div>}
+            <div className="form-group">
+              <label htmlFor="listing-edit-title">Title</label>
+              <input
+                id="listing-edit-title"
+                className="form-input"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                maxLength={80}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="listing-edit-description">Description</label>
+              <textarea
+                id="listing-edit-description"
+                className="form-textarea"
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                maxLength={500}
+                rows={4}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+              <button type="button" className="secondary" disabled={savingListing} onClick={() => setShowEditListing(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="primary" disabled={savingListing}>
+                {savingListing ? 'Saving…' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {/* Pin Media (Image or Video) */}

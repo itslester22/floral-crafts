@@ -1223,3 +1223,125 @@
 .auth-toggle-btn:hover {
   text-decoration: underline;
 }
+
+.password-requirements {
+  width: 100%;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 12px;
+  margin-top: -4px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+.password-requirements li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.password-requirements li > span {
+  flex: 0 0 auto;
+  font-weight: 800;
+}
+
+.password-requirements li.is-valid {
+  color: #23834a;
+}
+
+.password-requirements .password-case-note {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+.auth-form > .password-case-note {
+  margin-top: -6px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+.reel-filter-bar {
+  position: absolute;
+  z-index: 20;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.68);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(12px);
+}
+
+.reel-filter-button {
+  min-width: 66px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.reel-filter-button:hover {
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
+}
+
+.reel-filter-button[aria-selected="true"] {
+  background: #fff;
+  color: #181818;
+}
+
+.reel-filter-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.reels-empty-state {
+  min-height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 20px;
+  background: #111;
+  color: #fff;
+  text-align: center;
+}
+
+.reels-empty-state > svg {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.reels-empty-state p {
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 13px;
+}
+
+.reels-empty-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+  .password-requirements {
+    grid-template-columns: 1fr;
+  }
+
+  .password-requirements .password-case-note {
+    grid-column: auto;
+  }
+}

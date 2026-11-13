@@ -9,7 +9,14 @@ export const HomeFeed: React.FC = () => {
   // Fetch pins filtered by category (if category !== 'All')
   const { pins, loading } = usePins(activeCategory === 'All' ? undefined : activeCategory);
 
-  const categories = ['All', 'Flowers', 'Crochet', 'Plush', 'Candles', 'Photography'];
+  const categories = [
+    { value: 'All', label: 'All' },
+    { value: 'Flowers', label: 'Flowers' },
+    { value: 'Crochet', label: 'Crochet' },
+    { value: 'Plush', label: 'Teddy Bears' },
+    { value: 'Candles', label: 'Candles' },
+    { value: 'Photography', label: 'Photo Services' },
+  ];
 
   return (
     <div className="page-content">
@@ -42,18 +49,18 @@ export const HomeFeed: React.FC = () => {
         >
           {categories.map((cat) => (
             <button
-              key={cat}
+              key={cat.value}
               type="button"
-              className={activeCategory === cat ? 'primary' : 'secondary'}
+              className={activeCategory === cat.value ? 'primary' : 'secondary'}
               style={{
                 whiteSpace: 'nowrap',
                 padding: '8px 16px',
                 fontSize: '13px',
                 borderRadius: '20px',
               }}
-              onClick={() => setActiveCategory(cat)}
+              onClick={() => setActiveCategory(cat.value)}
             >
-              {cat}
+              {cat.label}
             </button>
           ))}
         </div>
