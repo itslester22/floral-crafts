@@ -203,6 +203,7 @@ export const VideoFeed: React.FC = () => {
   return (
     <div
       ref={containerRef}
+      className="reels-feed-container"
       style={{
         height: 'calc(100vh - 60px)',
         width: '100%',
