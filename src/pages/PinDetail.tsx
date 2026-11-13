@@ -20,6 +20,9 @@ export const PinDetail: React.FC = () => {
   const [showDeleteListing, setShowDeleteListing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editSellable, setEditSellable] = useState(false);
+  const [editBookable, setEditBookable] = useState(false);
   const [editError, setEditError] = useState('');
   const [savingListing, setSavingListing] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -66,6 +69,9 @@ export const PinDetail: React.FC = () => {
   const openEditListing = () => {
     setEditTitle(pin.title);
     setEditDescription(pin.description);
+    setEditPrice(String(pin.price || pin.bookingStartingRate || ''));
+    setEditSellable(Boolean(pin.isSellable));
+    setEditBookable(Boolean(pin.isBookable));
     setEditError('');
     setShowEditListing(true);
   };
@@ -78,10 +84,23 @@ export const PinDetail: React.FC = () => {
       setEditError('Add a title that describes the photo.');
       return;
     }
+    const price = Number(editPrice);
+    if ((editSellable || editBookable) && (!Number.isFinite(price) || price < 1)) {
+      setEditError('Enter a price of at least ₱1.');
+      return;
+    }
     setSavingListing(true);
     setEditError('');
     try {
-      await updatePin(pin.id, { title, description });
+      await updatePin(pin.id, {
+        title,
+        description,
+        ...(editSellable || editBookable ? { price } : {}),
+        isSellable: editSellable,
+        isBookable: editBookable,
+        itemType: editBookable ? 'service' : 'product',
+        bookingStartingRate: editBookable ? price : undefined,
+      });
       await refreshPin();
       setShowEditListing(false);
     } catch (error) {
@@ -295,6 +314,31 @@ export const PinDetail: React.FC = () => {
                 maxLength={500}
                 rows={4}
               />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: '4px 0 12px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                <input type="checkbox" checked={editSellable} onChange={(e) => setEditSellable(e.target.checked)} />
+                Sell product
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                <input type="checkbox" checked={editBookable} onChange={(e) => setEditBookable(e.target.checked)} />
+                Accept booking requests
+              </label>
+              {(editSellable || editBookable) && (
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label htmlFor="listing-edit-price">Price (₱)</label>
+                  <input
+                    id="listing-edit-price"
+                    className="form-input"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={editPrice}
+                    onChange={(e) => setEditPrice(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
               <button type="button" className="secondary" disabled={savingListing} onClick={() => setShowEditListing(false)}>
