@@ -1267,11 +1267,12 @@
 }
 
 .reel-filter-bar {
-  position: absolute;
+  position: fixed;
   z-index: 20;
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
+  margin: 0;
   display: flex;
   gap: 4px;
   padding: 5px;
@@ -1466,13 +1467,13 @@
   }
 
   .reel-filter-bar {
-    position: sticky;
-    top: 14px;
-    left: auto;
+    position: fixed;
+    top: calc(72px + 14px + var(--safe-area-top, 0px));
+    left: 50%;
     width: max-content;
     max-width: calc(100% - 24px);
-    margin: 14px auto -60px;
-    transform: none;
+    margin: 0;
+    transform: translateX(-50%);
   }
 }
 
