@@ -238,9 +238,9 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
             >
               <option value="Flowers">🌸 Flowers &amp; Bouquets</option>
               <option value="Crochet">🧶 Crochet &amp; Yarn Crafts</option>
-              <option value="Plush">🧸 Plush &amp; Stuffed Toys</option>
+              <option value="Plush">🧸 Teddy Bears &amp; Plush Toys</option>
               <option value="Candles">🕯️ Scented Candles &amp; Wax</option>
-              <option value="Photography">📸 Photography &amp; Events</option>
+              <option value="Photography">📸 Photo Services &amp; Events</option>
               <option value="Art & Crafts">🎨 General Arts &amp; Crafts</option>
             </select>
           </div>

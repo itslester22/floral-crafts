@@ -16,8 +16,19 @@ export const AuthPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const passwordChecks = [
+    { label: 'At least 8 characters', valid: password.length >= 8 },
+    { label: 'An uppercase and a lowercase letter', valid: /[A-Z]/.test(password) && /[a-z]/.test(password) },
+    { label: 'A number', valid: /\d/.test(password) },
+    { label: 'A special character', valid: /[^A-Za-z0-9]/.test(password) },
+  ];
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSignUp && passwordChecks.some((check) => !check.valid)) {
+      setError('Use at least 8 characters, with uppercase and lowercase letters, a number, and a special character. Passwords are case-sensitive.');
+      return;
+    }
     if (!auth || !db) {
       setError('Firebase is not initialized. Please verify configuration keys.');
       return;
@@ -64,7 +75,7 @@ export const AuthPage: React.FC = () => {
       } else if (err.code === 'auth/invalid-credential') {
         setError('Invalid email or password.');
       } else if (err.code === 'auth/weak-password') {
-        setError('Password should be at least 6 characters.');
+        setError('Password must meet the character and case requirements shown above.');
       } else {
         setError(err.message || 'An error occurred during authentication.');
       }
@@ -144,13 +155,27 @@ export const AuthPage: React.FC = () => {
               type="password"
               id="password-input"
               className="form-input"
-              placeholder="Minimum 6 characters"
+              placeholder={isSignUp ? 'Create a case-sensitive password' : 'Enter your case-sensitive password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={isSignUp ? 8 : undefined}
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
             />
           </div>
+
+          {isSignUp && (
+            <ul className="password-requirements" aria-label="Password requirements" aria-live="polite">
+              {passwordChecks.map((check) => (
+                <li key={check.label} className={check.valid ? 'is-valid' : ''}>
+                  <span aria-hidden="true">{check.valid ? '✓' : '○'}</span>
+                  {check.label}
+                </li>
+              ))}
+              <li className="password-case-note">Passwords are case-sensitive.</li>
+            </ul>
+          )}
+          {!isSignUp && <p className="password-case-note">Passwords are case-sensitive. Enter it exactly as created.</p>}
 
           {isSignUp && (
             <>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Music, Plus, Play, Volume2, VolumeOff, Image as ImageIcon } from 'lucide-react';
 import { usePins, useBoards, useCart, isPinLiked, likePin, unlikePin, getCommentsByPinId, addCommentToPin } from '../services/db';
@@ -9,8 +9,11 @@ export const VideoFeed: React.FC = () => {
   const { addToCart } = useCart();
   const { boards, createBoard, savePinToBoard } = useBoards();
 
-  // All pins included in vertical scrolling feed (videos + photos)
-  const feedPins = pins;
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'video' | 'photo'>('all');
+  const feedPins = useMemo(() => pins.filter((pin) => {
+    const isVideo = pin.mediaType === 'video' || Boolean(pin.videoUrl);
+    return mediaFilter === 'all' || (mediaFilter === 'video' ? isVideo : !isVideo);
+  }), [pins, mediaFilter]);
 
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -72,7 +75,7 @@ export const VideoFeed: React.FC = () => {
     return () => {
       videoElements.forEach((el) => observer.unobserve(el));
     };
-  }, [feedPins.length, activeUserId]);
+  }, [feedPins, activeUserId]);
 
   const togglePlayPause = (pinId: string) => {
     const videoEl = videoRefs.current[pinId];
@@ -170,7 +173,7 @@ export const VideoFeed: React.FC = () => {
     );
   }
 
-  if (feedPins.length === 0) {
+  if (pins.length === 0) {
     return (
       <div className="page-content" style={{ textAlign: 'center', padding: '60px 20px' }}>
         <Play size={48} style={{ color: 'var(--text-tertiary)', marginBottom: '12px' }} />
@@ -179,6 +182,20 @@ export const VideoFeed: React.FC = () => {
         <button type="button" className="primary" onClick={() => navigate('/create')}>
           + Post a Pin
         </button>
+      </div>
+    );
+  }
+
+  if (feedPins.length === 0) {
+    return (
+      <div className="reels-empty-state">
+        <ImageIcon size={38} aria-hidden="true" />
+        <h2>No {mediaFilter === 'video' ? 'videos' : 'photos'} yet</h2>
+        <p>Try another filter or share the first one.</p>
+        <div className="reels-empty-actions">
+          <button type="button" className="secondary" onClick={() => setMediaFilter('all')}>Show all</button>
+          <button type="button" className="primary" onClick={() => navigate('/create')}>Create a pin</button>
+        </div>
       </div>
     );
   }
@@ -198,6 +215,28 @@ export const VideoFeed: React.FC = () => {
         scrollbarWidth: 'none',
       }}
     >
+      <div className="reel-filter-bar" role="tablist" aria-label="Filter reels by media type">
+        {([
+          { value: 'all', label: 'All' },
+          { value: 'video', label: 'Video' },
+          { value: 'photo', label: 'Photo' },
+        ] as const).map((filter) => (
+          <button
+            key={filter.value}
+            type="button"
+            role="tab"
+            aria-selected={mediaFilter === filter.value}
+            className="reel-filter-button"
+            onClick={() => {
+              setMediaFilter(filter.value);
+              containerRef.current?.scrollTo({ top: 0 });
+            }}
+          >
+            {filter.label}
+          </button>
+        ))}
+      </div>
+
       {/* Vertical Feed items (Videos + Photos) */}
       {feedPins.map((pin) => {
         const isVideo = pin.mediaType === 'video' || pin.videoUrl;

@@ -2163,7 +2163,7 @@ export function usePin(pinId: string) {
     refreshPin();
   };
 
-  return { pin, loading, addComment: addCommentFn, toggleLike: toggleLikeFn };
+  return { pin, loading, addComment: addCommentFn, toggleLike: toggleLikeFn, refreshPin };
 }
 
 function extractRating(content: string): number | undefined {

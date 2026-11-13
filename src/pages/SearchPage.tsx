@@ -20,9 +20,9 @@ export const SearchPage: React.FC = () => {
   const categories = [
     { name: 'Flowers', label: 'Flowers' },
     { name: 'Crochet', label: 'Crochet' },
-    { name: 'Plush', label: 'Plush & Teddy Bears' },
+    { name: 'Plush', label: 'Teddy Bears' },
     { name: 'Candles', label: 'Candles & Craft' },
-    { name: 'Photography', label: 'Photography' },
+    { name: 'Photography', label: 'Photo Services' },
   ];
 
   // Extract unique suggestions from live user posts
@@ -53,7 +53,7 @@ export const SearchPage: React.FC = () => {
           <input
             type="text"
             className="search-input"
-            placeholder="Search for ideas, cardigans, flowers..."
+            placeholder="Search flowers, crochet, teddy bears, photo services..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />

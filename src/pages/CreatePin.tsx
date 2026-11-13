@@ -472,9 +472,9 @@ export const CreatePin: React.FC = () => {
             >
               <option value="Flowers">Flowers</option>
               <option value="Crochet">Crochet</option>
-              <option value="Plush">Plush &amp; Teddy Bears</option>
+              <option value="Plush">Teddy Bears &amp; Plush</option>
               <option value="Candles">Candles &amp; Craft</option>
-              <option value="Photography">Photography</option>
+              <option value="Photography">Photo Services</option>
               <option value="Custom">Custom...</option>
             </select>
           </div>
