@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Music, Plus, Play, Volume2, VolumeOff, Image as ImageIcon } from 'lucide-react';
+import { Heart, MessageSquare, Bookmark, ShoppingBag, Calendar, Music, Plus, Play, Image as ImageIcon } from 'lucide-react';
 import { usePins, useBoards, useCart, isPinLiked, likePin, unlikePin, getCommentsByPinId, addCommentToPin } from '../services/db';
 
 export const VideoFeed: React.FC = () => {
@@ -15,8 +15,7 @@ export const VideoFeed: React.FC = () => {
     return mediaFilter === 'all' || (mediaFilter === 'video' ? isVideo : !isVideo);
   }), [pins, mediaFilter]);
 
-  const [isMuted, setIsMuted] = useState(true);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   // Bottom sheets
   const [commentPinId, setCommentPinId] = useState<string | null>(null);
@@ -55,8 +54,7 @@ export const VideoFeed: React.FC = () => {
           if (entry.isIntersecting && pinId) {
             const videoEl = videoRefs.current[pinId];
             if (videoEl) {
-              videoEl.play().catch(() => {});
-              setIsPlaying(true);
+              videoEl.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
             }
           } else if (pinId) {
             const videoEl = videoRefs.current[pinId];
@@ -82,8 +80,7 @@ export const VideoFeed: React.FC = () => {
     if (!videoEl) return;
 
     if (videoEl.paused) {
-      videoEl.play();
-      setIsPlaying(true);
+      videoEl.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     } else {
       videoEl.pause();
       setIsPlaying(false);
@@ -266,7 +263,7 @@ export const VideoFeed: React.FC = () => {
                   src={videoSrc}
                   poster={pin.imageUrl}
                   loop
-                  muted={isMuted}
+                  muted={false}
                   playsInline
                   onClick={() => togglePlayPause(pin.id)}
                   style={{
@@ -295,32 +292,6 @@ export const VideoFeed: React.FC = () => {
                   </div>
                 )}
 
-                {/* Mute/Unmute toggle */}
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setIsMuted((m) => !m); }}
-                  style={{
-                    position: 'absolute',
-                    top: '16px',
-                    right: '16px',
-                    zIndex: 10,
-                    background: 'rgba(0,0,0,0.45)',
-                    border: 'none',
-                    borderRadius: '50%',
-                    width: '40px',
-                    height: '40px',
-                    padding: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#fff',
-                    cursor: 'pointer',
-                    backdropFilter: 'blur(6px)',
-                  }}
-                  aria-label={isMuted ? 'Unmute' : 'Mute'}
-                >
-                  {isMuted ? <VolumeOff size={18} /> : <Volume2 size={18} />}
-                </button>
               </>
             ) : (
               <div
