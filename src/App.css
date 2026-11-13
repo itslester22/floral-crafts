@@ -1460,6 +1460,20 @@
     padding: 4px 8px;
     border-radius: 999px;
   }
+
+  .reels-feed-container {
+    height: calc(100dvh - 104px) !important;
+  }
+
+  .reel-filter-bar {
+    position: sticky;
+    top: 14px;
+    left: auto;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 14px auto -60px;
+    transform: none;
+  }
 }
 
 @media (max-width: 480px) {
