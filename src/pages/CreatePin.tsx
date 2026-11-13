@@ -10,7 +10,10 @@ export const CreatePin: React.FC = () => {
   const initialStoreId = searchParams.get('storeId') || '';
 
   const activeUserId = localStorage.getItem('profile_active_uid') || '';
-  const { addPin } = usePins();
+  const { addPin, pins: existingPins } = usePins();
+  const reusablePhotoPins = existingPins.filter((pin: any) =>
+    pin.sellerId === activeUserId && pin.imageUrl && pin.mediaType !== 'video'
+  );
   const { stores, refreshStores } = useStores(activeUserId);
 
   const [selectedStoreId, setSelectedStoreId] = useState<string>(initialStoreId);
@@ -29,6 +32,7 @@ export const CreatePin: React.FC = () => {
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [imageUrl, setImageUrl] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [existingPhotoPinId, setExistingPhotoPinId] = useState('');
 
   const [category, setCategory] = useState<string>('Flowers');
   const [customCategory, setCustomCategory] = useState('');
@@ -85,6 +89,7 @@ export const CreatePin: React.FC = () => {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setExistingPhotoPinId('');
     setUploading(true);
     setErrors([]);
     try {
@@ -360,11 +365,14 @@ export const CreatePin: React.FC = () => {
                   />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                     <CheckCircle2 size={14} color="#40c057" />
-                    Image uploaded successfully
+                    {existingPhotoPinId ? 'Photo selected from your listings' : 'Image uploaded successfully'}
                     <button
                       type="button"
                       style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--pinterest-red)', cursor: 'pointer', fontSize: '12px' }}
-                      onClick={() => setImageUrl('')}
+                      onClick={() => {
+                        setImageUrl('');
+                        setExistingPhotoPinId('');
+                      }}
                     >
                       Change
                     </button>
@@ -430,6 +438,31 @@ export const CreatePin: React.FC = () => {
                   </div>
                 </div>
               )
+            )}
+
+            {mediaType === 'image' && reusablePhotoPins.length > 0 && (
+              <div className="form-group" style={{ marginTop: '12px' }}>
+                <label htmlFor="reuse-pin-photo">Or reuse a photo from your listings</label>
+                <select
+                  id="reuse-pin-photo"
+                  className="form-select"
+                  value={existingPhotoPinId}
+                  onChange={(e) => {
+                    const pinId = e.target.value;
+                    setExistingPhotoPinId(pinId);
+                    const selectedPin = reusablePhotoPins.find((pin: any) => pin.id === pinId);
+                    if (selectedPin) {
+                      setImageUrl(selectedPin.imageUrl);
+                      setVideoUrl('');
+                    }
+                  }}
+                >
+                  <option value="">Choose an existing photo</option>
+                  {reusablePhotoPins.map((pin: any) => (
+                    <option key={pin.id} value={pin.id}>{pin.title}</option>
+                  ))}
+                </select>
+              </div>
             )}
           </div>
 
