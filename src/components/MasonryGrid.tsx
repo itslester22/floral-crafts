@@ -28,10 +28,12 @@ export const MasonryGrid: React.FC<MasonryGridProps> = ({ pins }) => {
         setColsCount(3);
       } else if (w < 1200) {
         setColsCount(4);
-      } else if (w < 1500) {
+      } else if (w < 1600) {
         setColsCount(5);
-      } else {
+      } else if (w < 2000) {
         setColsCount(6);
+      } else {
+        setColsCount(7);
       }
     };
     

@@ -19,10 +19,10 @@ export const HomeFeed: React.FC = () => {
   ];
 
   return (
-    <div className="page-content">
+    <div className="page-content home-feed-page">
       {/* Pinterest-style Logo Header */}
-      <header style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '16px', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <header className="home-feed-header" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '16px', gap: '12px' }}>
+        <div className="home-feed-brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <img
             src="/favicon.png"
             alt="Floral Crafts"
@@ -37,6 +37,8 @@ export const HomeFeed: React.FC = () => {
 
         {/* Categories Horizontal Scroll Pill Selection */}
         <div
+          className="home-feed-categories"
+          aria-label="Browse craft categories"
           style={{
             display: 'flex',
             gap: '8px',
