@@ -15,6 +15,7 @@ dist-ssr
 # Environment variables and cache
 .env
 .env.*
+!.env.example
 .firebase
 .playwright-mcp
 

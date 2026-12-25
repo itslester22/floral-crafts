@@ -1,32 +1,53 @@
-# React + TypeScript + Vite
+# Floral Crafts
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A mobile-first, Pinterest & Reels-inspired community marketplace PWA for handmade crafts, floral bouquets, and creative services. Built with React 19, TypeScript, Vite, Firebase, and Cloudinary—and runs out-of-the-box in a zero-config offline demo mode backed by `localStorage`.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Masonry Feed & Saved Boards:** Browse handmade products and services in a responsive Pinterest-style grid, filter by category or search, like items, and organize favorites into custom boards.
+- **Watch / Reels Feed:** TikTok-style vertical scrolling feed supporting both videos and photo pins, with pinned filters across desktop and mobile.
+- **Seller Storefronts & Listing Management:** Create a store profile, publish photo or video listings, reuse existing photos, edit prices and sale options, and delete owned listings.
+- **Cart, Service Bookings & GCash Checkout:** Multi-item shopping cart, date/time slot selection for creative services, seller GCash number & QR code checkout flow, and Shopee-style order status tracking.
+- **Buyer–Seller Direct Messaging:** Real-time chat threads for order inquiries and custom requests, plus post-purchase reviews and star ratings.
+- **Zero-Config Demo Mode:** Automatically falls back to an offline `localStorage` mock database and Base64 image uploads when Firebase/Cloudinary environment variables are omitted.
+- **Installable PWA:** Configured with `vite-plugin-pwa`, offline caching rules, and responsive mobile/desktop layouts.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Frontend:** React 19, TypeScript, Vite 8, React Router 7, Lucide Icons
+- **PWA:** `vite-plugin-pwa` (Workbox runtime caching)
+- **Backend (Optional):** Firebase Authentication & Cloud Firestore (`firestore.rules` & `firestore.indexes.json` included)
+- **Media (Optional):** Cloudinary unsigned uploads (automatic Base64 fallback)
+- **Linting:** Oxlint
 
-## Expanding the Oxlint configuration
+## Getting Started
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+git clone https://github.com/itslester22/floral-crafts.git
+cd floral-crafts
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+No API keys are required to run the app locally—it starts directly in offline demo mode with sample listings and local persistence.
+
+### Optional: Connect Firebase & Cloudinary
+
+Copy the example environment file and fill in your own credentials:
+
+```bash
+cp .env.example .env
+```
+
+See [`.env.example`](./.env.example) for the required `VITE_FIREBASE_*` and `VITE_CLOUDINARY_*` variables.
+
+### Scripts
+
+- `npm run dev` — Start the Vite development server
+- `npm run build` — Type-check with `tsc -b` and build for production into `dist/`
+- `npm run lint` — Run Oxlint
+- `npm run preview` — Preview the production build locally
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
