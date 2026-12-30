@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Trash2, Plus, Minus, Calendar, CheckCircle, ShoppingBag, Wallet, Copy } from 'lucide-react';
-import { useCart, useOrders, getStoresByOwnerId, getUserById } from '../services/db';
-import type { Store } from '../services/db';
+import { ArrowLeft, Trash2, Plus, Minus, Calendar, CheckCircle, ShoppingBag } from 'lucide-react';
+import { useCart, useOrders } from '../services/db';
 import { CartItemSkeleton } from '../components/Skeleton';
 
 export const CartPage: React.FC = () => {
@@ -16,10 +15,6 @@ export const CartPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
   const [checkoutNotes, setCheckoutNotes] = useState('');
-
-  // Seller payment info
-  const [sellerStores, setSellerStores] = useState<{ [sellerId: string]: Store }>({});
-  const [storesLoading, setStoresLoading] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [screenLoading, setScreenLoading] = useState(true);
@@ -36,49 +31,6 @@ export const CartPage: React.FC = () => {
   const shipping = hasPhysical ? (subtotal > 50 ? 0 : 4.99) : 0;
   const total = subtotal + tax + shipping;
 
-  // Fetch seller stores (and fallback to user profiles) when entering checkout
-  useEffect(() => {
-    if (checkoutStep !== 'checkout') return;
-    const fetchStores = async () => {
-      setStoresLoading(true);
-      const sellerIds = [...new Set(cartItems.map(i => i.sellerId))];
-      const storesMap: { [sellerId: string]: Store } = {};
-      for (const sid of sellerIds) {
-        try {
-          const stores = await getStoresByOwnerId(sid);
-          if (stores.length > 0) {
-            storesMap[sid] = stores[0];
-          }
-        } catch { /* ignore */ }
-      }
-      // Fallback: for sellers without a store, use their user profile GCash info
-      for (const sid of sellerIds) {
-        if (!storesMap[sid]) {
-          try {
-            const user = await getUserById(sid);
-            if (user && ((user as any).gcashNumber || (user as any).gcashQrUrl)) {
-              storesMap[sid] = {
-                id: `profile-${sid}`,
-                name: user.name || 'Seller',
-                username: user.username || '',
-                ownerId: sid,
-                logoUrl: user.avatar || '',
-                description: '',
-                category: '',
-                bannerUrl: '',
-                gcashNumber: (user as any).gcashNumber,
-                gcashQrUrl: (user as any).gcashQrUrl,
-              } as Store;
-            }
-          } catch { /* ignore */ }
-        }
-      }
-      setSellerStores(storesMap);
-      setStoresLoading(false);
-    };
-    fetchStores();
-  }, [checkoutStep, cartItems]);
-
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cartItems.length === 0) return;
@@ -90,7 +42,7 @@ export const CartPage: React.FC = () => {
         const orderNotes = [
           checkoutNotes,
           item.itemType === 'product' ? `Shipping Address: ${shippingAddress}` : `Service Booking Slot: ${item.bookingSlot}`,
-          'Payment: GCash (arranged with seller)'
+          'Payment: Arranged directly with seller'
         ].filter(Boolean).join(' | ');
 
         await createOrder(
@@ -118,10 +70,6 @@ export const CartPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text).then(() => alert('GCash number copied!'));
   };
 
   if (checkoutStep === 'success') {
@@ -319,7 +267,7 @@ export const CartPage: React.FC = () => {
                   <span style={{ color: 'var(--text-primary)' }}>
                     {item.title} <span style={{ color: 'var(--text-tertiary)' }}>x{item.quantity}</span>
                   </span>
-                  <span style={{ fontWeight: 'bold' }}>${(item.price * item.quantity).toFixed(2)}</span>
+                  <span style={{ fontWeight: 'bold' }}>₱{(item.price * item.quantity).toFixed(2)}</span>
                 </div>
               ))}
             </div>
@@ -390,69 +338,12 @@ export const CartPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Seller Payment Info */}
-          <div style={{ backgroundColor: 'var(--bg-secondary)', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: 'bold', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Wallet size={18} />
-              Payment Info
-            </h3>
+          {/* Order Coordination */}
+          <div style={{ backgroundColor: 'var(--bg-secondary)', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: 'bold', margin: 0 }}>Order Coordination</h3>
             <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              After placing your order, pay the seller directly via GCash using the details below. Send your proof of payment to the seller via chat.
+              After placing your order, coordinate payment and delivery details directly with the seller via chat.
             </p>
-
-            {(() => {
-              const uniqueSellerIds = [...new Set(cartItems.map(i => i.sellerId))];
-              const storesWithGcash = uniqueSellerIds
-                .map(sid => ({ sellerId: sid, store: sellerStores[sid] }))
-                .filter(s => s.store && (s.store.gcashNumber || s.store.gcashQrUrl));
-
-              if (storesWithGcash.length === 0) {
-                return (
-                  <div style={{ backgroundColor: 'var(--bg-primary)', borderRadius: '12px', padding: '14px', textAlign: 'center' }}>
-                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-tertiary)' }}>
-                      {storesLoading
-                        ? 'Loading seller payment info...'
-                        : 'Seller has not set up GCash payment details yet. Please coordinate directly.'}
-                    </p>
-                  </div>
-                );
-              }
-
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {storesWithGcash.map(({ sellerId, store }) => (
-                    <div key={sellerId} style={{ backgroundColor: 'var(--bg-primary)', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <img src={store.logoUrl} alt={store.name} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
-                        <span style={{ fontSize: '13px', fontWeight: 'bold' }}>{store.name}</span>
-                      </div>
-
-                      {store.gcashNumber && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', padding: '8px 12px' }}>
-                          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>GCash:</span>
-                          <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--pinterest-red)', flex: 1 }}>{store.gcashNumber}</span>
-                          <button
-                            type="button"
-                            onClick={() => copyToClipboard(store.gcashNumber!)}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--pinterest-red)', padding: '4px', display: 'flex' }}
-                            title="Copy number"
-                          >
-                            <Copy size={14} />
-                          </button>
-                        </div>
-                      )}
-
-                      {store.gcashQrUrl && (
-                        <div style={{ textAlign: 'center' }}>
-                          <img src={store.gcashQrUrl} alt="GCash QR Code" style={{ width: '160px', height: '160px', borderRadius: '10px', objectFit: 'contain', border: '2px solid var(--border-color)' }} />
-                          <p style={{ margin: '6px 0 0', fontSize: '11px', color: 'var(--text-tertiary)' }}>Scan to pay</p>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
           </div>
 
           {/* Pricing Totals Details in Checkout */}
@@ -496,7 +387,7 @@ export const CartPage: React.FC = () => {
               opacity: loading ? 0.7 : 1
             }}
           >
-            {loading ? 'Processing...' : `Pay & Place Order (₱${total.toFixed(2)})`}
+            {loading ? 'Processing...' : `Place Order (₱${total.toFixed(2)})`}
           </button>
         </form>
       )}

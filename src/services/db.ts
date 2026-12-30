@@ -41,8 +41,6 @@ export interface Store {
   bannerUrl?: string;
   description: string;
   category: string;
-  gcashNumber?: string;
-  gcashQrUrl?: string;
   rating?: number;
   reviewsCount?: number;
   followersCount?: number;
@@ -313,7 +311,6 @@ function seedLocalStorageIfNeeded() {
         bannerUrl: 'images/rose_bouquet.jpg',
         description: 'Hand-tied fresh and dried bouquets wrapped for birthdays, anniversaries, and graduations.',
         category: 'Flowers',
-        gcashNumber: '09171234567',
         rating: 4.9,
         reviewsCount: 38,
         followersCount: 412,
@@ -328,7 +325,6 @@ function seedLocalStorageIfNeeded() {
         bannerUrl: 'images/crochet_bear.jpg',
         description: 'Everlasting crochet flowers and handmade plush companions crafted with soft milk-cotton yarn.',
         category: 'Crochet',
-        gcashNumber: '09171234567',
         rating: 5.0,
         reviewsCount: 26,
         followersCount: 294,
@@ -343,7 +339,6 @@ function seedLocalStorageIfNeeded() {
         bannerUrl: 'images/photography_session.jpg',
         description: 'Hand-poured lavender soy candles and keepsake photography packages for small brands.',
         category: 'Candles',
-        gcashNumber: '09171234567',
         rating: 4.8,
         reviewsCount: 31,
         followersCount: 356,

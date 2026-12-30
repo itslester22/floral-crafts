@@ -24,7 +24,7 @@ A mobile-first, Pinterest & Reels-inspired community marketplace PWA for handmad
 - **Masonry Feed & Saved Boards:** Browse handmade products and services in a responsive Pinterest-style grid, filter by category or search, like items, and organize favorites into custom boards.
 - **Watch / Reels Feed:** TikTok-style vertical scrolling feed supporting both videos and photo pins, with pinned filters across desktop and mobile.
 - **Seller Storefronts & Listing Management:** Create a store profile, publish photo or video listings, reuse existing photos, edit prices and sale options, and delete owned listings.
-- **Cart, Service Bookings & GCash Checkout:** Multi-item shopping cart, date/time slot selection for creative services, seller GCash number & QR code checkout flow, and Shopee-style order status tracking.
+- **Cart, Service Bookings & Order Tracking:** Multi-item shopping cart, date/time slot selection for creative services, direct buyer–seller checkout, and order status tracking.
 - **Buyer–Seller Direct Messaging:** Real-time chat threads for order inquiries and custom requests, plus post-purchase reviews and star ratings.
 - **Zero-Config Interactive Demo Mode:** Automatically signs visitors into a sample account (`Maya Santos` / `@mayacrafts`) with pre-seeded stores, listings, and a saved board backed by `localStorage`, plus Base64/object-URL upload fallbacks when Firebase/Cloudinary env vars are omitted.
 - **Installable PWA:** Configured with `vite-plugin-pwa`, offline caching rules, and responsive mobile/desktop layouts.
