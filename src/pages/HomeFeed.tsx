@@ -24,7 +24,7 @@ export const HomeFeed: React.FC = () => {
       <header className="home-feed-header" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '16px', gap: '12px' }}>
         <div className="home-feed-brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <img
-            src="/favicon.png"
+            src="./favicon.png"
             alt="Floral Crafts"
             width="32"
             height="32"

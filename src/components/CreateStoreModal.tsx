@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Store as StoreIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { createStore, updateStore, type Store } from '../services/db';
+import { uploadImage } from '../services/cloudinary';
 
 interface CreateStoreModalProps {
   isOpen: boolean;
@@ -35,46 +36,13 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
 
   if (!isOpen) return null;
 
-  const uploadToCloudinary = async (file: File): Promise<string> => {
-    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
-    const apiKey = import.meta.env.VITE_CLOUDINARY_API_KEY || '';
-    const apiSecret = import.meta.env.VITE_CLOUDINARY_API_SECRET || '';
-    const timestamp = Math.round(Date.now() / 1000).toString();
-    const folder = 'floralcrafts_stores';
-    const signatureStringToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const utf8 = new TextEncoder().encode(signatureStringToSign);
-    const hashBuffer = await crypto.subtle.digest('SHA-1', utf8);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const signature = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
-
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('api_key', apiKey);
-    formData.append('timestamp', timestamp);
-    formData.append('folder', folder);
-    formData.append('signature', signature);
-
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!res.ok) {
-      const errorData = await res.json();
-      throw new Error(errorData.error?.message || 'Failed to upload image');
-    }
-
-    const data = await res.json();
-    return data.secure_url;
-  };
-
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingLogo(true);
     setError('');
     try {
-      const url = await uploadToCloudinary(file);
+      const url = await uploadImage(file);
       setLogoUrl(url);
     } catch (err: any) {
       setError('Logo upload failed. Please try again.');
@@ -89,7 +57,7 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
     setUploadingBanner(true);
     setError('');
     try {
-      const url = await uploadToCloudinary(file);
+      const url = await uploadImage(file);
       setBannerUrl(url);
     } catch (err: any) {
       setError('Banner upload failed. Please try again.');
@@ -104,7 +72,7 @@ export const CreateStoreModal: React.FC<CreateStoreModalProps> = ({
     setUploadingQr(true);
     setError('');
     try {
-      const url = await uploadToCloudinary(file);
+      const url = await uploadImage(file);
       setGcashQrUrl(url);
     } catch (err: any) {
       setError('QR code upload failed. Please try again.');

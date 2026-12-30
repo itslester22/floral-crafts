@@ -97,7 +97,7 @@ export const AuthPage: React.FC = () => {
       <div className="auth-card animate-fade-in">
         {/* App Logo */}
         <div className="auth-logo-container">
-          <img src="/favicon.png" alt="Floral Crafts" width="40" height="40" style={{ borderRadius: '10px' }} />
+          <img src="./favicon.png" alt="Floral Crafts" width="40" height="40" style={{ borderRadius: '10px' }} />
         </div>
 
         <h1 className="auth-title">Welcome to Floral Crafts</h1>

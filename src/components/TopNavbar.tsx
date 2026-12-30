@@ -22,7 +22,7 @@ export const TopNavbar: React.FC = () => {
         {/* Left: Logo & Navigation Tabs */}
         <div className="top-nav-left">
           <Link to="/" className="top-nav-logo" title="Floral Crafts">
-            <img src="/favicon.png" alt="Floral Crafts" width="28" height="28" style={{ borderRadius: '6px' }} />
+            <img src="./favicon.png" alt="Floral Crafts" width="28" height="28" style={{ borderRadius: '6px' }} />
             <span className="top-nav-brand-name">Floral Crafts</span>
           </Link>
           

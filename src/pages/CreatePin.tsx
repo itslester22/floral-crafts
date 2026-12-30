@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, UploadCloud, Loader2, CheckCircle2, Plus, User as UserIcon, Film, Image as ImageIcon } from 'lucide-react';
 import { usePins, useStores } from '../services/db';
+import { uploadMedia } from '../services/cloudinary';
 import { CreateStoreModal } from '../components/CreateStoreModal';
 
 export const CreatePin: React.FC = () => {
@@ -52,40 +53,6 @@ export const CreatePin: React.FC = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  const uploadToCloudinary = async (file: File, isVideo = false): Promise<string> => {
-    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
-    const apiKey = import.meta.env.VITE_CLOUDINARY_API_KEY || '';
-    const apiSecret = import.meta.env.VITE_CLOUDINARY_API_SECRET || '';
-    const timestamp = Math.round(Date.now() / 1000).toString();
-    const folder = 'floralcrafts';
-    const signatureStringToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const utf8 = new TextEncoder().encode(signatureStringToSign);
-    const hashBuffer = await crypto.subtle.digest('SHA-1', utf8);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('api_key', apiKey);
-    formData.append('timestamp', timestamp);
-    formData.append('folder', folder);
-    formData.append('signature', signature);
-
-    const resourceType = isVideo ? 'video' : 'image';
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!res.ok) {
-      const errorData = await res.json();
-      throw new Error(errorData.error?.message || 'Failed to upload media to Cloudinary');
-    }
-
-    const data = await res.json();
-    return data.secure_url;
-  };
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -94,12 +61,12 @@ export const CreatePin: React.FC = () => {
     setErrors([]);
     try {
       const isVid = file.type.startsWith('video/') || mediaType === 'video';
-      const url = await uploadToCloudinary(file, isVid);
+      const url = await uploadMedia(file, isVid);
       if (isVid) {
         setVideoUrl(url);
         setMediaType('video');
         if (!imageUrl) {
-          setImageUrl('https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=600&q=80');
+          setImageUrl('images/rose_bouquet.jpg');
         }
       } else {
         setImageUrl(url);

@@ -25,6 +25,7 @@ import { MasonryGrid } from '../components/MasonryGrid';
 import { ProfileHeaderSkeleton, OrderItemSkeleton, MasonrySkeletonLoader } from '../components/Skeleton';
 import { CreateStoreModal } from '../components/CreateStoreModal';
 import { OrderCard } from '../components/OrderCard';
+import { uploadImage } from '../services/cloudinary';
 
 interface ProfilePageProps {
   showSettingsModal?: boolean;
@@ -82,9 +83,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
   }, []);
 
   const handleLogOut = async () => {
+    if (!auth) {
+      if (window.confirm('Reset local demo data and reload?')) {
+        localStorage.clear();
+        window.location.reload();
+      }
+      return;
+    }
     if (window.confirm('Are you sure you want to log out?')) {
       try {
-        await auth?.signOut();
+        await auth.signOut();
         navigate('/');
       } catch (e) {
         console.error(e);
@@ -193,35 +201,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
   };
 
 
-  const uploadToCloudinary = async (file: File): Promise<string> => {
-    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
-    const apiKey = import.meta.env.VITE_CLOUDINARY_API_KEY || '';
-    const apiSecret = import.meta.env.VITE_CLOUDINARY_API_SECRET || '';
-    const timestamp = Math.round(Date.now() / 1000).toString();
-    const folder = 'floralcrafts/profiles';
-    const signatureStringToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const utf8 = new TextEncoder().encode(signatureStringToSign);
-    const hashBuffer = await crypto.subtle.digest('SHA-1', utf8);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('api_key', apiKey);
-    formData.append('timestamp', timestamp);
-    formData.append('folder', folder);
-    formData.append('signature', signature);
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: formData });
-    if (!res.ok) { const err = await res.json(); throw new Error(err.error?.message || 'Upload failed'); }
-    const data = await res.json();
-    return data.secure_url;
-  };
-
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeUserId) return;
     setUploadingAvatar(true);
     try {
-      const url = await uploadToCloudinary(file);
+      const url = await uploadImage(file);
       if (db) await updateDoc(doc(db, 'users', activeUserId), { avatar: url });
       setUser(prev => prev ? { ...prev, avatar: url } : prev);
     } catch (err) {
@@ -237,7 +222,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
     if (!file || !activeUserId) return;
     setUploadingCover(true);
     try {
-      const url = await uploadToCloudinary(file);
+      const url = await uploadImage(file);
       if (db) await updateDoc(doc(db, 'users', activeUserId), { coverPhoto: url });
       setUser(prev => prev ? { ...prev, coverPhoto: url } as any : prev);
     } catch (err) {
@@ -1152,7 +1137,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ showSettingsModal: sho
                     if (!file) return;
                     setUploadingGcashQr(true);
                     try {
-                      const url = await uploadToCloudinary(file);
+                      const url = await uploadImage(file);
                       setEditGcashQrUrl(url);
                     } catch (err) {
                       console.error(err);

@@ -238,22 +238,222 @@ export async function seedFirestoreIfNeeded() {
 }
 
 function seedLocalStorageIfNeeded() {
-  const existingPins = JSON.parse(localStorage.getItem('pins') || '[]');
-  const hasVideos = existingPins.some((p: any) => p.mediaType === 'video' || p.videoUrl);
+  const existingUsers: User[] = JSON.parse(localStorage.getItem('users') || '[]');
+  if (existingUsers.length === 0) {
+    const seedUsers: User[] = [
+      {
+        id: 'demo_user_1',
+        name: 'Maya Santos',
+        username: 'mayacrafts',
+        email: 'demo@floralcrafts.local',
+        avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=mayacrafts',
+        bio: 'Exploring handmade bouquets, crochet keepsakes, and local craft services.',
+        followersCount: 128,
+        followingCount: 42,
+        isSeller: true,
+        storeName: "Maya's Craft Corner",
+        rating: 4.9,
+        reviewsCount: 14,
+      },
+      {
+        id: 'user_seed_1',
+        name: 'Petal & Stem Studio',
+        username: 'petalandstem',
+        email: 'studio@petalandstem.local',
+        avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=petalandstem',
+        bio: 'Custom rose bouquets, ribbon wrapping, and event floral styling.',
+        followersCount: 412,
+        followingCount: 19,
+        isSeller: true,
+        storeName: 'Petal & Stem Studio',
+        rating: 4.9,
+        reviewsCount: 38,
+      },
+      {
+        id: 'user_seed_2',
+        name: 'Knit & Bloom',
+        username: 'knitandbloom',
+        email: 'hello@knitandbloom.local',
+        avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=knitandbloom',
+        bio: 'Soft cotton crochet flowers, mini bears, and personalized gift tags.',
+        followersCount: 294,
+        followingCount: 27,
+        isSeller: true,
+        storeName: 'Knit & Bloom',
+        rating: 5.0,
+        reviewsCount: 26,
+      },
+      {
+        id: 'user_seed_3',
+        name: 'Amber Wax Co.',
+        username: 'amberwaxco',
+        email: 'hi@amberwaxco.local',
+        avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=amberwaxco',
+        bio: 'Small-batch soy wax candles poured with dried botanicals and calm scents.',
+        followersCount: 356,
+        followingCount: 14,
+        isSeller: true,
+        storeName: 'Amber Wax Co.',
+        rating: 4.8,
+        reviewsCount: 31,
+      },
+    ];
+    localStorage.setItem('users', JSON.stringify(seedUsers));
+  }
 
-  if (!hasVideos) {
-    const sampleVideoPins: Pin[] = [
+  const existingStores: Store[] = JSON.parse(localStorage.getItem('stores') || '[]');
+  if (existingStores.length === 0) {
+    const seedStores: Store[] = [
+      {
+        id: 'store_seed_1',
+        name: 'Petal & Stem Studio',
+        username: 'petalandstem',
+        ownerId: 'user_seed_1',
+        logoUrl: 'images/rose_bouquet.jpg',
+        bannerUrl: 'images/rose_bouquet.jpg',
+        description: 'Hand-tied fresh and dried bouquets wrapped for birthdays, anniversaries, and graduations.',
+        category: 'Flowers',
+        gcashNumber: '09171234567',
+        rating: 4.9,
+        reviewsCount: 38,
+        followersCount: 412,
+        createdAt: '2026-03-10T08:00:00.000Z',
+      },
+      {
+        id: 'store_seed_2',
+        name: 'Knit & Bloom',
+        username: 'knitandbloom',
+        ownerId: 'user_seed_2',
+        logoUrl: 'images/crochet_bouquet.jpg',
+        bannerUrl: 'images/crochet_bear.jpg',
+        description: 'Everlasting crochet flowers and handmade plush companions crafted with soft milk-cotton yarn.',
+        category: 'Crochet',
+        gcashNumber: '09171234567',
+        rating: 5.0,
+        reviewsCount: 26,
+        followersCount: 294,
+        createdAt: '2026-03-12T08:00:00.000Z',
+      },
+      {
+        id: 'store_seed_3',
+        name: 'Amber Wax Co.',
+        username: 'amberwaxco',
+        ownerId: 'user_seed_3',
+        logoUrl: 'images/soy_candle.jpg',
+        bannerUrl: 'images/photography_session.jpg',
+        description: 'Hand-poured lavender soy candles and keepsake photography packages for small brands.',
+        category: 'Candles',
+        gcashNumber: '09171234567',
+        rating: 4.8,
+        reviewsCount: 31,
+        followersCount: 356,
+        createdAt: '2026-03-15T08:00:00.000Z',
+      },
+    ];
+    localStorage.setItem('stores', JSON.stringify(seedStores));
+  }
+
+  const existingPins: Pin[] = JSON.parse(localStorage.getItem('pins') || '[]');
+  if (existingPins.length === 0) {
+    const seedPins: Pin[] = [
+      {
+        id: 'pin_seed_1',
+        title: 'Blush Satin Rose Bouquet',
+        description: 'Hand-wrapped pastel rose bouquet finished with satin ribbon and optional handwritten gift card.',
+        imageUrl: 'images/rose_bouquet.jpg',
+        price: 1150,
+        itemType: 'product',
+        category: 'Flowers',
+        sellerId: 'user_seed_1',
+        storeId: 'store_seed_1',
+        likesCount: 218,
+        commentsCount: 19,
+        savedCount: 94,
+        isSellable: true,
+        isBookable: false,
+        stockCount: 12,
+      },
+      {
+        id: 'pin_seed_2',
+        title: 'Everlasting Crochet Flower Bouquet',
+        description: 'Zero-wilt tulip and daisy bouquet hand-crocheted in warm cream, sage, and dusty rose tones.',
+        imageUrl: 'images/crochet_bouquet.jpg',
+        price: 890,
+        itemType: 'product',
+        category: 'Crochet',
+        sellerId: 'user_seed_2',
+        storeId: 'store_seed_2',
+        likesCount: 342,
+        commentsCount: 27,
+        savedCount: 163,
+        isSellable: true,
+        isBookable: false,
+        stockCount: 8,
+      },
+      {
+        id: 'pin_seed_3',
+        title: 'Mini Crochet Teddy Bear',
+        description: 'Pocket-sized handmade crochet bear dressed in a pastel bow — perfect bouquet add-on or keychain gift.',
+        imageUrl: 'images/crochet_bear.jpg',
+        price: 380,
+        itemType: 'product',
+        category: 'Plush',
+        sellerId: 'user_seed_2',
+        storeId: 'store_seed_2',
+        likesCount: 195,
+        commentsCount: 14,
+        savedCount: 82,
+        isSellable: true,
+        isBookable: false,
+        stockCount: 20,
+      },
+      {
+        id: 'pin_seed_4',
+        title: 'Lavender Botanical Soy Candle',
+        description: 'Clean-burning 200g soy wax candle topped with dried lavender buds and soft vanilla notes.',
+        imageUrl: 'images/soy_candle.jpg',
+        price: 450,
+        itemType: 'product',
+        category: 'Candles',
+        sellerId: 'user_seed_3',
+        storeId: 'store_seed_3',
+        likesCount: 276,
+        commentsCount: 22,
+        savedCount: 121,
+        isSellable: true,
+        isBookable: false,
+        stockCount: 18,
+      },
+      {
+        id: 'pin_seed_5',
+        title: 'Product & Bouquet Mini Photo Session',
+        description: '1-hour natural-light shoot for small makers and florists — includes 20 edited high-resolution photos.',
+        imageUrl: 'images/photography_session.jpg',
+        price: 2200,
+        itemType: 'service',
+        category: 'Photography',
+        sellerId: 'user_seed_3',
+        storeId: 'store_seed_3',
+        likesCount: 164,
+        commentsCount: 11,
+        savedCount: 73,
+        isSellable: false,
+        isBookable: true,
+        bookingStartingRate: 2200,
+        bookingSlots: ['09:00 AM - 10:00 AM', '01:00 PM - 02:00 PM', '04:00 PM - 05:00 PM'],
+      },
       {
         id: 'vpin_1',
-        title: '🌸 DIY Handcrafted Rose Bouquet Arrangement',
+        title: 'DIY Handcrafted Rose Bouquet Arrangement',
         description: 'Watch how we arrange fresh pink roses into a luxury wrapped bouquet! Order now for custom deliveries.',
-        imageUrl: 'https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=600&q=80',
+        imageUrl: 'images/rose_bouquet.jpg',
         videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-hands-making-a-flower-arrangement-41566-large.mp4',
         mediaType: 'video',
         price: 1299,
         itemType: 'product',
         category: 'Flowers',
         sellerId: 'user_seed_1',
+        storeId: 'store_seed_1',
         likesCount: 142,
         commentsCount: 18,
         savedCount: 65,
@@ -264,15 +464,16 @@ function seedLocalStorageIfNeeded() {
       },
       {
         id: 'vpin_2',
-        title: '🧶 Crocheting a Cute Tulip Flower Keychain',
-        description: 'Step-by-step crochet tulip tutorial! Handmade with 100% soft cotton yarn. Available for purchase in all colors.',
-        imageUrl: 'https://images.unsplash.com/photo-1607344645866-009c320c5ab8?auto=format&fit=crop&w=600&q=80',
+        title: 'Crocheting a Cute Tulip Flower Keychain',
+        description: 'Step-by-step crochet tulip tutorial! Handmade with 100% soft cotton yarn. Available in custom colors.',
+        imageUrl: 'images/crochet_bouquet.jpg',
         videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-woman-crocheting-with-pink-yarn-42861-large.mp4',
         mediaType: 'video',
         price: 250,
         itemType: 'product',
         category: 'Crochet',
         sellerId: 'user_seed_2',
+        storeId: 'store_seed_2',
         likesCount: 289,
         commentsCount: 34,
         savedCount: 112,
@@ -281,26 +482,38 @@ function seedLocalStorageIfNeeded() {
       },
       {
         id: 'vpin_3',
-        title: '🕯️ Handcrafted Lavender Soy Wax Candle Pouring',
+        title: 'Handcrafted Lavender Soy Wax Candle Pouring',
         description: 'Relaxing candle pouring session with natural essential oils and organic dried flowers.',
-        imageUrl: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=600&q=80',
+        imageUrl: 'images/soy_candle.jpg',
         videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-pouring-wax-into-a-candle-mold-43516-large.mp4',
         mediaType: 'video',
         price: 480,
         itemType: 'product',
         category: 'Candles',
         sellerId: 'user_seed_3',
+        storeId: 'store_seed_3',
         likesCount: 512,
         commentsCount: 41,
         savedCount: 204,
         isSellable: true,
         stockCount: 10,
-      }
+      },
     ];
+    localStorage.setItem('pins', JSON.stringify(seedPins));
+    cache.pins = seedPins;
+  }
 
-    const updatedPins = [...sampleVideoPins, ...existingPins];
-    localStorage.setItem('pins', JSON.stringify(updatedPins));
-    cache.pins = updatedPins;
+  const existingBoards: Board[] = JSON.parse(localStorage.getItem('boards') || '[]');
+  if (existingBoards.length === 0) {
+    const seedBoards: Board[] = [
+      {
+        id: 'board_demo_1',
+        name: 'Gift Ideas',
+        userId: 'demo_user_1',
+        pins: ['pin_seed_1', 'pin_seed_2', 'pin_seed_4'],
+      },
+    ];
+    localStorage.setItem('boards', JSON.stringify(seedBoards));
   }
 }
 
